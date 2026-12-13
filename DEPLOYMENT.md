@@ -24,7 +24,24 @@ Never run a service-wide cleanup or use a different tool account. Check [Toolfor
 
 ## Existing installation
 
-The initial clone used https://github.com/Derdaki/WikiContest-Manager.git and branch main. Toolforge provides the database credentials. The database name is the dedicated ToolsDB user plus two underscores and wikicontest. The [ToolsDB guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Database) describes the account prefix. The database uses utf8mb4 and utf8mb4_bin. For a fresh account only, the following creates an empty database and refuses an existing name.
+The initial clone used https://github.com/Derdaki/WikiContest-Manager.git and branch main. These one-time commands assume a fresh dedicated home and stop if a checkout already exists.
+
+```sh
+test "$(id -un)" = tools.wikicontest-manager || exit 1
+test "$HOME" = /data/project/wikicontest-manager || exit 1
+cd "$HOME"
+umask 077
+test ! -e www/python/src || exit 1
+mkdir -p www/python private/backups
+git clone https://github.com/Derdaki/WikiContest-Manager.git www/python/src
+printf '[uwsgi]\ndisable-logging = true\nlog-5xx = false\n' > www/python/uwsgi.ini
+toolforge envvars create WCM_HOST wikicontest-manager.toolforge.org
+toolforge envvars create WCM_PRODUCTION 1
+toolforge envvars create WCM_SECRET
+toolforge envvars create WCM_BACKUP_KEY
+```
+
+Toolforge provides the database credentials. The database name is the dedicated ToolsDB user plus two underscores and wikicontest. The [ToolsDB guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Database) describes the account prefix. The database uses utf8mb4 and utf8mb4_bin. For a fresh account only, the following creates an empty database and refuses an existing name.
 
 ```sh
 test "$(id -un)" = tools.wikicontest-manager || exit 1
@@ -59,6 +76,17 @@ python manage.py migrate
 python manage.py migrate --check
 python manage.py collectstatic --noinput
 python manage.py check_deployment
+```
+
+To enter the runtime for these commands, use the following from the bastion. Review the incoming commits first and require a clean checkout. Exit the runtime when finished.
+
+```sh
+test "$(id -un)" = tools.wikicontest-manager || exit 1
+test -z "$(git -C "$HOME/www/python/src" status --porcelain)" || exit 1
+git -C "$HOME/www/python/src" fetch origin main
+git -C "$HOME/www/python/src" log --oneline HEAD..origin/main
+git -C "$HOME/www/python/src" merge --ff-only origin/main
+toolforge webservice python3.13 shell
 ```
 
 The runtime imports app from src/app.py. The uWSGI configuration in www/python/uwsgi.ini disables request logging to reduce callback exposure. The service was started with toolforge webservice python3.13 start. For an update use only the dedicated account and run the following from the bastion.

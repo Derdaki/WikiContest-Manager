@@ -15,6 +15,31 @@ python manage.py check_deployment
 
 The periodic sync runs every five minutes for due active or queued contests. A held Great Contest is always skipped by that schedule. A draft can be explicitly backfilled with a maintainer command, which changes its cutoff. Preserve the historical snapshot unless a replacement is authorized. Inspect job logs privately. Unrelated tools and services must remain untouched.
 
+## Inspect or trigger a job
+
+Use a private bastion terminal after becoming the dedicated tool. Never paste raw logs into GitHub or chat. Check job status before triggering work. A scheduled job restart runs it immediately. Run only the individual command needed.
+
+```sh
+test "$(id -un)" = tools.wikicontest-manager || exit 1
+cd "$HOME"
+toolforge jobs list
+toolforge jobs show wcm-sync
+toolforge jobs show wcm-backup
+toolforge jobs show wcm-sessions
+tail -n 30 wcm-sync.out wcm-sync.err
+tail -n 30 wcm-backup.out wcm-backup.err
+tail -n 30 wcm-sessions.err
+tail -n 30 uwsgi.log
+```
+
+```sh
+toolforge jobs restart wcm-sync
+toolforge jobs restart wcm-backup
+toolforge jobs restart wcm-sessions
+```
+
+During planned maintenance only, toolforge jobs delete wcm-sync removes just that schedule. Restore it with the exact schedule in [deployment](../DEPLOYMENT.md). Avoid namespace-wide changes.
+
 ## Backups and restoration
 
 The daily 02:17 UTC job uses a repeatable-read transaction on MariaDB. It saves Django users, groups and contest models, including all evidence and decisions. It excludes sessions, environment keys, static assets and source code. The command compresses and encrypts with a dedicated Fernet key. Each snapshot must pass an isolated SQLite migration, restore, integrity check, foreign-key check and model counts before promotion. Only matching archive names older than seven days are removed, after a successful replacement. The process uses memory proportional to the serialized data. Reassess its memory limit as the database grows.
