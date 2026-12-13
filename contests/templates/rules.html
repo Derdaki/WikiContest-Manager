@@ -4,6 +4,6 @@
 <a href="?suggest=1">{{ t.suggest }}</a>
 {% if request.GET.suggest %}<p>{{ t.caution }}</p>{% for rule,value,quote,rid in proposals %}<blockquote><a href="https://{{ c.host }}/w/index.php?oldid={{ rid }}">#{{ rid }}</a> · {{ rule }} · {{ value }}<p>{{ quote }}</p></blockquote>{% empty %}{{ t.empty }}{% endfor %}{% endif %}
 <p>{{ t.rulehint }}</p>
-<form method="post">{% csrf_token %}<div class="grid">{{ form.as_div }}</div><button class="primary">{{ t.simulate }}</button> <button name="save" value="1">{{ t.save }}</button></form>
+<form method="post">{% csrf_token %}<div class="grid">{{ form.as_div }}</div><button class="primary">{{ t.simulate }}</button> {% if not great %}<button name="save" value="1">{{ t.save }}</button>{% endif %}</form>
 {% for version in c.policys.all %}<details><summary>{{ t.version }} {{ version.version }} · {{ version.effective|date:"Y-m-d H:i" }} UTC</summary><p>{{ version.evidence }}</p><code>{{ version.config }}</code></details>{% endfor %}
 {% endblock %}

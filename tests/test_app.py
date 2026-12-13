@@ -456,3 +456,32 @@ def test_unrelated_reviewer_denied(setup, client):
     )
     assert client.get(f"/c/{d.pk}/episode/").status_code == 404
     assert client.get(f"/export/{d.pk}/reservation.csv").status_code == 404
+
+
+def test_great_contest_draft_hold(setup, client, monkeypatch):
+    from django.core.management import call_command
+
+    from contests.presets import ROOT, RULES
+
+    c, _ = setup
+    c.host = "ar.wikipedia.org"
+    c.roots = [ROOT]
+    c.rules_title = RULES
+    c.save()
+    assert c.simulation_only
+    for op in ("active", "queued", "archived", "appeals"):
+        assert client.post(f"/c/{c.pk}/control/", {"op": op}).status_code == 403
+    for cfg in ({"combined": 3}, {"new": 3, "development": 2}):
+        url = f"/c/{c.pk}/rules/"
+        assert client.post(url, cfg).status_code == 200
+        assert (
+            client.post(url, dict(cfg, save="1", confirm="on", evidence="test")).status_code == 403
+        )
+    c.refresh_from_db()
+    assert not c.policys.exists() and c.status == "draft"
+    fake = MagicMock()
+    monkeypatch.setattr("contests.management.commands.sync.run", fake)
+    call_command("sync")
+    Contest.objects.filter(pk=c.pk).update(status="active")
+    call_command("sync")
+    fake.assert_not_called()

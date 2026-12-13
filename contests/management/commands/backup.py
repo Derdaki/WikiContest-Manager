@@ -36,7 +36,7 @@ class Command(BaseCommand):
 
     def handle(self, **options):
         if connection.vendor != "sqlite":
-            raise CommandError("Use mariadb-dump for ToolsDB")
+            raise CommandError("Use archive_db for ToolsDB")
         duplicate(
             Path(options["restore_from"] or connection.settings_dict["NAME"]).resolve(),
             Path(options["destination"]).resolve(),

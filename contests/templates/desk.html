@@ -17,14 +17,14 @@
 {% if x.kind == 'new' or x.kind == 'development' or x.kind == 'registration' or x.kind == 'custom' %}<a href="../parser/{{ x.pk }}/">{{ t.parser }}</a>{% endif %}</div>{% empty %}{{ t.empty }}{% endfor %}</div></form>
 {% elif section == 'quality' %}
 <p>{{ t.synced }} · {{ c.synced|date:"Y-m-d H:i:s"|default:"…" }} UTC</p>
-{% if edit %}<form class="line" method="post" action="../control/">{% csrf_token %}<button name="op" value="queued">{{ t.history }}</button><button class="primary" name="op" value="active">{{ t.activate }}</button><a href="../rules/">{{ t.rules }}</a></form>{% endif %}
+{% if edit %}<form class="line" method="post" action="../control/">{% csrf_token %}{% if not c.simulation_only %}<button name="op" value="queued">{{ t.history }}</button><button class="primary" name="op" value="active">{{ t.activate }}</button>{% endif %}<a href="../rules/">{{ t.rules }}</a></form>{% endif %}
 <div class="stats">{% for k,v in c.quality.items %}<span>{{ k|label:t }}<strong>{{ v }}</strong></span>{% endfor %}</div>
 {% for s in tracked %}<p><a href="{{ s.url }}">{{ s.leaf }}</a> {{ s.last }} · {{ s.checked|date:"Y-m-d H:i" }} {{ s.issue }}</p>{% endfor %}
 {% for j in c.runs.all reversed %}<p>{{ j.started|date:"Y-m-d H:i" }} · {{ j.status }} {{ j.detail }}</p>{% endfor %}
 {% elif section == 'settings' %}
 <form class="line" method="post" action="../control/">{% csrf_token %}
-<button name="op" value="paused">{{ t.pause }}</button><button name="op" value="archived">{{ t.archive }}</button><button name="op" value="draft">{{ t.reopen }}</button><button name="op" value="duplicate">{{ t.duplicate }}</button><a href="/api/v1/{{ c.pk }}/config/">{{ t.export }} JSON</a></form>
-{% if m.role == 'owner' %}<form method="post" action="../control/">{% csrf_token %}<button name="op" value="appeals">{{ t.appeals }} · {% if c.appeals_enabled %}{{ t.active }}{% else %}{{ t.disabled }}{% endif %}</button></form><h3>{{ t.role }}</h3>
+{% if not c.simulation_only %}<button name="op" value="paused">{{ t.pause }}</button><button name="op" value="archived">{{ t.archive }}</button><button name="op" value="draft">{{ t.reopen }}</button>{% endif %}<button name="op" value="duplicate">{{ t.duplicate }}</button><a href="/api/v1/{{ c.pk }}/config/">{{ t.export }} JSON</a></form>
+{% if m.role == 'owner' %}{% if not c.simulation_only %}<form method="post" action="../control/">{% csrf_token %}<button name="op" value="appeals">{{ t.appeals }} · {% if c.appeals_enabled %}{{ t.active }}{% else %}{{ t.disabled }}{% endif %}</button></form>{% endif %}<h3>{{ t.role }}</h3>
 <form method="post" action="../control/" class="line">{% csrf_token %}<input name="subject" aria-label="Wikimedia ID" placeholder="Wikimedia ID" required><select name="role" aria-label="{{ t.role }}"><option>viewer</option><option>reviewer</option><option>organizer</option><option>remove</option></select><button name="op" value="role">{{ t.save }}</button></form>{% endif %}
 {% for member in c.memberships.all %}<p>{{ member.user.wiki.name }} · {{ member.role }}</p>{% endfor %}
 <h3>{{ t.event }}</h3>{% for x in audits %}<p>{{ x.at|date:"Y-m-d H:i" }} · {{ x.actor.wiki.name }} · {{ x.action }}</p>{% endfor %}

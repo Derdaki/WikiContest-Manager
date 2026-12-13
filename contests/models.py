@@ -37,6 +37,15 @@ class Contest(m.Model):
     config_version = m.PositiveIntegerField(default=1)
 
     @property
+    def simulation_only(self):
+        from .presets import ROOT
+
+        return self.host == "ar.wikipedia.org" and any(
+            title.replace("_", " ").split("/")[0] == ROOT
+            for title in [*self.roots, self.rules_title]
+        )
+
+    @property
     def home(self):
         return link(self.host, self.roots[0])
 

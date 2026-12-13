@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -37,7 +38,11 @@ def health(request):
 def public(request, section="home"):
     if section not in ("home", "guide", "privacy", "about"):
         raise Http404
-    return render(request, "public.html", {"section": section})
+    return render(
+        request,
+        "public.html",
+        {"section": section, "login_ready": bool(settings.OAUTH_ID and settings.OAUTH_SECRET)},
+    )
 
 
 def language(request, lang):
@@ -128,6 +133,8 @@ def control(request, pk):
         return redirect("desk", pk, "sources")
     with transaction.atomic():
         c = Contest.objects.select_for_update().get(pk=pk)
+        if c.simulation_only and op in ("queued", "active", "paused", "archived", "appeals"):
+            raise PermissionDenied
         if op == "duplicate":
             new = Contest.objects.get(pk=c.pk)
             new.pk = None
@@ -284,7 +291,7 @@ def policy(request, pk):
         "c": c,
         "form": form,
         "section": "rules",
-        "great": c.host == "ar.wikipedia.org" and c.roots[0] == presets.ROOT,
+        "great": c.simulation_only,
     }
     if request.GET.get("suggest"):
         try:
@@ -301,6 +308,8 @@ def policy(request, pk):
                 with transaction.atomic():
                     c = Contest.objects.select_for_update().get(pk=pk)
                     editable(request, c)
+                    if c.simulation_only:
+                        raise PermissionDenied
                     if not form.cleaned_data["confirm"] or not form.cleaned_data["evidence"]:
                         form.add_error(None, words(request)["confirm"])
                     else:
@@ -347,7 +356,7 @@ def desk(request, pk, section="overview"):
         "review": m.role != "viewer",
         "section": section,
         "policy": c.policys.last(),
-        "great": c.host == "ar.wikipedia.org" and c.roots[0] == presets.ROOT,
+        "great": c.simulation_only,
     }
     if section == "sources":
         if m.role not in EDIT:

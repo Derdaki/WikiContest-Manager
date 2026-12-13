@@ -23,6 +23,8 @@ class Command(BaseCommand):
             cs = cs.filter(status__in=["active", "queued"], start__lte=now())
         failed = 0
         for c in cs:
+            if c.simulation_only and not o["contest"]:
+                continue
             if (
                 not o["contest"]
                 and c.status == "active"
