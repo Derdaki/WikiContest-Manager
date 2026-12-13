@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'codex.css' %}"><link rel="stylesheet" href="{% static 'site.css' %}"><script defer src="{% static 'site.js' %}"></script></head>
 <body><header><div class="wrap line"><a class="brand" href="/" dir="ltr"><span>W</span> WikiContest Manager</a>
 <nav><a href="/info/guide/">{{ t.guide }}</a>{% if user.is_authenticated %}<a href="/contests/">{{ t.directory }}</a>{% endif %}</nav>
-<div class="line languages"><a lang="ar" href="/language/ar/">عربي</a><a href="/language/en/">EN</a><a href="/language/fr/">FR</a><button type="button" id="theme" aria-label="Light / Dark">◐</button></div>
+<div class="line languages"><a lang="ar" href="/language/ar/">عربي</a><a lang="en" href="/language/en/">EN</a><a lang="fr" href="/language/fr/">FR</a><button type="button" id="theme" aria-label="Light / Dark">◐</button></div>
 {% if user.is_authenticated %}<form method="post" action="/logout/">{% csrf_token %}<button>{{ t.logout }}</button></form>{% endif %}</div></header>
 <main class="wrap" id="main">
 {% for message in messages %}<p class="alert" role="alert">{{ message }}</p>{% endfor %}

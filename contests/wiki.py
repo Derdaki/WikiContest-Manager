@@ -36,7 +36,7 @@ HOSTS = {
         "ur",
     ]
 }
-UA = "WikiContestManager/0.1 (https://github.com/Derdaki/WikiContest-Manager; User:DERDAKI ILIAS)"
+UA = "WikiContestManager/0.2 (https://github.com/Derdaki/WikiContest-Manager; User:DERDAKI ILIAS)"
 
 
 class Unavailable(Exception):

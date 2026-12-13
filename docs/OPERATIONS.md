@@ -1,43 +1,58 @@
 # Administration
 
-## ToolsDB backup and restore drill
+## Daily checks
 
-Use the dedicated account. Check disk quota and access restrictions. Retain encrypted copies only in approved storage. No automated offsite backup has been verified. The example derives the dedicated prefix from MariaDB and uses a new drill database.
+Use the [dedicated account and runtime](../DEPLOYMENT.md). Confirm the website, health endpoint, expected git commit, scheduled job status, recent output and encrypted backup timestamps. HTTP 200 on health verifies a database query only. In the Python runtime run the following.
 
 ```sh
 test "$(id -un)" = tools.wikicontest-manager || exit 1
-umask 077
-mkdir -p "$HOME/private-backups"
-cfg="$HOME/replica.my.cnf"
-host=tools.db.svc.wikimedia.cloud
-prefix=$(mariadb --defaults-file="$cfg" -h "$host" -Nse "SELECT SUBSTRING_INDEX(USER(),'@',1)")
-printf '%s' "$prefix" | grep -Eq '^s[0-9]+$' || exit 1
-db="${prefix}__wikicontest"
-stamp=$(date -u +%Y%m%dT%H%M%SZ)
-dump="$HOME/private-backups/$stamp.sql"
-mariadb-dump --defaults-file="$cfg" -h "$host" --single-transaction --quick --skip-lock-tables "$db" > "$dump" || exit 1
-test -s "$dump" || exit 1
-sha256sum "$dump" > "$dump.sha256"
-sha256sum -c "$dump.sha256" || exit 1
-restore="${prefix}__wcmtest${stamp}"
-mariadb --defaults-file="$cfg" -h "$host" -e "CREATE DATABASE $restore CHARACTER SET utf8mb4 COLLATE utf8mb4_bin" || exit 1
-mariadb --defaults-file="$cfg" -h "$host" "$restore" < "$dump" || exit 1
-for name in "$db" "$restore"; do
-  mariadb --defaults-file="$cfg" -h "$host" "$name" -e 'SELECT COUNT(*) FROM contests_revision; SELECT COUNT(*) FROM contests_decision; SELECT COUNT(*) FROM contests_audit; CHECK TABLE contests_record, contests_revision;'
-done
+cd "$HOME/www/python/src"
+. ../venv/bin/activate
+python manage.py check --deploy
+python manage.py migrate --check
+python manage.py check_deployment
 ```
 
-Compare counts at a stable cutoff. Test the recovered database separately before cutover. Production replacement requires explicit approval, a write freeze, a new backup and reconciliation of decisions since the snapshot. Remove disposable copies under your approved retention schedule. See [SQLite recovery](../INSTALL.md).
+The periodic sync runs every five minutes for due active or queued contests. A held Great Contest is always skipped by that schedule. A draft can be explicitly backfilled with a maintainer command, which changes its cutoff. Preserve the historical snapshot unless a replacement is authorized. Inspect job logs privately. Unrelated tools and services must remain untouched.
+
+## Backups and restoration
+
+The daily 02:17 UTC job uses a repeatable-read transaction on MariaDB. It saves Django users, groups and contest models, including all evidence and decisions. It excludes sessions, environment keys, static assets and source code. The command compresses and encrypts with a dedicated Fernet key. Each snapshot must pass an isolated SQLite migration, restore, integrity check, foreign-key check and model counts before promotion. Only matching archive names older than seven days are removed, after a successful replacement. The process uses memory proportional to the serialized data. Reassess its memory limit as the database grows.
+
+The private directory is outside the web tree and files are mode 0600. Encrypted backups are on the tool filesystem. There is no independent offsite recovery guarantee. Secure the backup key in an approved separate credential store before rotating it. Without the original key the data cannot be recovered. No secrets belong in Git, terminal output or chat.
+
+Run from the dedicated Python runtime. Replace ARCHIVE with a selected filename from the listing.
+
+```sh
+test "$(id -un)" = tools.wikicontest-manager || exit 1
+cd "$HOME/www/python/src"
+. ../venv/bin/activate
+umask 077
+python manage.py archive_db
+ls -lt "$HOME/private/backups"
+file="$HOME/private/backups/ARCHIVE"
+python manage.py archive_db --check "$file"
+python manage.py archive_db --check "$file" --mariadb
+```
+
+The MariaDB rehearsal creates a randomly named, previously nonexistent schema under the dedicated ToolsDB prefix. It migrates, restores the archive, checks constraints and compares model counts. It removes only the schema it just created. The deployment rehearsal restored 4,413 rows in SQLite and MariaDB. The live database was unchanged. If interrupted, check for an orphaned drill schema and verify its identity before cleanup.
+
+For a real recovery, run the following only after confirming the desired backup and sufficient storage. It retains the newly created database and prints its name. The service continues using the original database.
+
+```sh
+python manage.py archive_db --check "$file" --mariadb --retain-recovery
+```
+
+Before any cutover, freeze application writes, make a current backup, review recovery data and reconcile newer decisions and visibility changes. A maintainer must plan a separate database switch. No restoration command overwrites production. Sessions must be re-established. For local databases see [SQLite recovery](../INSTALL.md).
 
 ## Rollback
 
-Record git rev-parse HEAD and showmigrations before upgrading. Pause contests, allow the worker to finish and temporarily remove only wcm-sync. Back up first. Test migrate --plan against a copy. For a compatible schema use git switch --detach PREVIOUS_COMMIT in the dedicated checkout, reinstall the corresponding requirements inside the Python runtime, collectstatic and restart this service. For incompatible schemas restore to a new database and rehearse reverse migrations first. Recheck health, access, counts and job logs before rescheduling.
+Record git rev-parse HEAD and showmigrations before upgrading. Coordinate a maintenance window, pause relevant contests and wait for in-flight workers. Back up and test the reverse plan in isolation. With a compatible schema, select the previously verified revision in the dedicated checkout, install matching runtime dependencies, collect static assets and restart only this service. For incompatible changes, rehearse recovery in a new database first. Check health, membership, record counts and job state before re-enabling work.
 
 ## Troubleshooting
 
-- Login 503 means missing consumer values. Check registration, origin, clock, proxy and environment variable names without displaying the values.
-- HTTP 403 can indicate missing membership rights, CSRF failure, participant conflict, incomplete evidence or an active lease. Never grant technical admin rights to bypass review.
-- Worker interruption leaves per-page checkpoints. Retry after 30 minutes if a lease is abandoned. Check Run and logs. The periodic command skips drafts. Select a draft explicitly only for a requested backfill.
-- Partial coverage requires checking missing sources and adapter settings. Monitor redirect targets by stable ID. Pause before changing the parser. A change invalidates its checkpoint and requires backfill.
-- Run verify_history for each monitored contest after visibility changes. On a mismatch, restrict adjudication, inspect checkpoints and article facts, remove affected exports and stale backups and rebuild only from public revisions. Between checks visibility may change.
-- Run clearsessions regularly. Get community approval for a retention schedule before launch. Automatic expiry of old appeals, snapshots, runs and backups remains outstanding.
+- Login 503 means the OAuth client is unavailable. Follow [registration](OAUTH.md). Check callback, proxy and clock without printing credentials or authorization codes.
+- HTTP 403 can indicate CSRF failure, missing permissions, a conflict of interest, draft hold, an active lease or incomplete evidence. Technical administration grants no contest role.
+- After a worker interruption, per-source checkpoints allow resumption. Verify the prior worker stopped before retrying after the 30-minute lease. Review failed runs and configure source corrections before backfill.
+- Monitor stale evidence, visibility and failed verification. The verify_history command checks public source revision IDs. It can purge hidden checkpoints and invalidate derived records. Recheck article evidence separately. Expire stale exports and affected backups after legitimate deletion requests.
+- The 02:40 UTC session job clears expired sessions. Define contest-specific evidence and appeal retention before accepting participants. Archive status retains history. No scheduled removal of old appeals or contest history is enabled.

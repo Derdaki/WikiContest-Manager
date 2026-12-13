@@ -4,9 +4,13 @@ The rule editor submits bounded numbers, booleans and section names. The server 
 
 - global counts distinct active participant and article pairs across every monitored reservation page. Blank or zero disables the limit. Each page contributes to one aggregate.
 - new and development are independent task caps. sections maps logical section names to positive limits. Multiple pages may share one section. The engine evaluates every enabled cap. The same participant can have simultaneous cases on independent caps.
-- expires is an elapsed number of UTC hours since first observation. Expired assignments still count unless release is true. Explicit completed, released, cancelled, invalid, pending and ambiguous states do not count. Missing evidence can make the observed total too low. No zero is a definitive finding with incomplete coverage.
+- expires is the default number of UTC hours since first observation. Optional expires_new and expires_development override that duration for each task. A blank override inherits the default and zero disables expiry for that kind. A new policy recomputes deadlines for existing assignments. Expired assignments still count unless release is true. Explicit completed, released, cancelled, invalid, pending and ambiguous states do not count. Missing evidence can make the observed total too low. No zero is a definitive finding with incomplete coverage.
 - registration adds a verification task for unidentified registration. repeat triggers an internal review reminder. points_new and points_development default to zero. Human acceptance on a completed reservation freezes the policy version and points. Ranking is provisional. No bonuses, attribution-based formulas, winner publication or automatic sanctions.
 - Each policy has a contest, version, effective instant, creator, method fixed in code and human evidence note. Initial approval explicitly applies from the contest start. Later saves use the current time. Changing the parser requires re-extraction. Simulations replace the policy in memory for the full period. They never persist adjudication.
+
+## Protected simulations
+
+For the Arabic Great Contest, the worker skips scheduled monitoring and the server blocks queuing, activation, policy approval and enabling appeals. The two rule shortcuts simulate a shared three or separate three new and two development. They use the same fixed evidence and keep deadlines and auto-release off. To explore time rules separately, simulate 48 hours for new articles and 96 for development. Time limits need a separate decision about whether a slot is freed only after an explicit removal. Rule extraction offers candidates only.
 
 ## Replay
 

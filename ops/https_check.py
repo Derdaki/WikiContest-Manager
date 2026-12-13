@@ -14,7 +14,7 @@ def verify(condition, message):
 
 def main():
     session = requests.Session()
-    session.headers["User-Agent"] = "WikiContestManager/1.0 (dedicated deployment check)"
+    session.headers["User-Agent"] = "WikiContestManager/0.2 (dedicated deployment check)"
     for path in [
         "/",
         "/health/",

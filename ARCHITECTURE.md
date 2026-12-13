@@ -1,6 +1,6 @@
 # Architecture and invariants
 
-Django handles forms, sessions, CSRF and SQL persistence. MariaDB is the production target. SQLite serves local use. Browser code adds search, theme switching, a public arithmetic example and print controls. No external scripts, trackers or hosted fonts.
+Django handles forms, sessions, CSRF and SQL persistence. Production uses MariaDB on ToolsDB. SQLite serves local use. Browser code adds search, theme switching, a public arithmetic example and print controls. No external scripts, trackers or hosted fonts.
 
 1. A contest owns membership, configuration, sources, immutable policy versions, users' decisions, notices, appeal records and sync runs. Only the Wikimedia login identity is shared. A Django superuser has no implicit contest role.
 2. The setup form validates project, URL, timezone and calendar boundaries. A namespace prefix scan enumerates descendants. Project links, template references and redirects supply additional candidates. Breadth and follow depth are bounded. Unclassified pages block activation.

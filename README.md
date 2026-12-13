@@ -4,7 +4,9 @@ An independent open-source Wikimedia community project initiated by **DERDAKI IL
 
 An Arabic-first Django application for reviewing reservations across Wikipedia contest pages. It records public revision changes, replays assignments chronologically and groups continuous excess into reviewable episodes. No Wikimedia edits, automated warnings, penalties or winner announcements.
 
-**Release status** · Development preview. See [status and release gates](PROJECT_STATUS.md). The production service and live OAuth are unverified. The [Arabic Great Contest rules](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguish new articles from special development. The supplied importer creates an unmonitored draft with **no** policy. The comparison commands are simulations only.
+**[Open WikiContest Manager](https://wikicontest-manager.toolforge.org/)** · [Database health](https://wikicontest-manager.toolforge.org/health/) · [Release status](PROJECT_STATUS.md)
+
+The public preview is deployed on Toolforge. Organizer sign-in awaits [Wikimedia OAuth registration](docs/OAUTH.md). The [Arabic Great Contest rules](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguish new articles from special development. The supplied importer creates an unmonitored draft with **no** policy. The comparison commands are simulations only.
 
 ## Start locally
 
@@ -27,4 +29,4 @@ Open [the local landing page](http://localhost:8000/). The public calculator wor
 - [Architecture](ARCHITECTURE.md) · [Rule semantics](docs/RULES.md) · [Parser adapters](docs/PARSERS.md) · [API](docs/API.md)
 - [Research and validation](docs/VALIDATION.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md)
 
-Licensed under [GPL-3.0](LICENSE). Vendored Wikimedia Codex 2.9.0 bidirectional CSS is GPL-2.0-or-later. IBM Plex Sans Arabic from Fontsource 5.3.1 is licensed under SIL OFL 1.1. Their notices are in contests/static. Public wiki content remains under its respective source licenses. Do not commit participant records.
+Licensed under [GPL-3.0-only](LICENSE). Vendored Wikimedia Codex 2.9.0 bidirectional CSS is GPL-2.0-or-later. IBM Plex Sans Arabic from Fontsource 5.3.1 is licensed under SIL OFL 1.1. Their notices are in contests/static. Public wiki content remains under its respective source licenses. Do not commit participant records.

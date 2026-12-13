@@ -1,105 +1,92 @@
-# Toolforge deployment runbook
+# WikiContest Manager on Toolforge
 
-This procedure has not been run on production. The [preferred name](https://toolsadmin.wikimedia.org/tools/id/wikicontest) belongs to another team. Use the following only for a new dedicated tool. Never modify an existing bot account.
+[Production](https://wikicontest-manager.toolforge.org/) · [Health](https://wikicontest-manager.toolforge.org/health/) · [Dedicated account](https://toolsadmin.wikimedia.org/tools/id/wikicontest-manager) · Toolinfo 4110 · GPL-3.0-only
 
-## Account and OAuth
+The dedicated deployment uses Python 3.13, Django, WhiteNoise, MariaDB on ToolsDB and the Jobs Framework. The checkout is at /data/project/wikicontest-manager/www/python/src. [Wikimedia OAuth registration](docs/OAUTH.md) remains an external step. Public pages work without it. Keep credentials out of source and logs.
 
-1. Sign into [Toolforge admin](https://toolsadmin.wikimedia.org/) with the existing developer account. Under Tools select Create a new tool. Check and request wikicontest-manager if still available. Describe the independent read-only monitor and link the [repository](https://github.com/Derdaki/WikiContest-Manager). Check your membership after reconnecting to SSH. Follow [Toolforge accounts](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Tool_Accounts). If the name changes, adjust all commands and the callback.
-2. Register a confidential, multi-user OAuth 2 client using [Meta consumer registration](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose). Choose authorization code and refresh token as specified in the [authentication guide](https://www.mediawiki.org/wiki/Wikimedia_APIs/Authentication). Request basic identification only, without email, private information, edit or admin grants. Set the exact callback to https://wikicontest-manager.toolforge.org/oauth/callback/ after tool allocation. Await approval. The client uses state, PKCE S256 and [Meta's profile endpoint](https://www.mediawiki.org/wiki/Extension:OAuth). Tokens are discarded after sign-in.
-3. Keep client values private. Use interactive envvar prompts. Omit OAuth prompts until approved. Login fails closed without them.
-
-## Install
-
-Based on the [Django guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/My_first_Django_OAuth_tool), [ToolsDB guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Database) and [Jobs Framework](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Jobs_framework). Verify image availability before installing.
+## Inspect before any change
 
 ```sh
 ssh derdakiilias@login.toolforge.org
 id -Gn
 become wikicontest-manager
 test "$(id -un)" = tools.wikicontest-manager || exit 1
+test "$HOME" = /data/project/wikicontest-manager || exit 1
 cd "$HOME"
 umask 077
+git -C www/python/src status -sb
+git -C www/python/src rev-parse HEAD
+toolforge webservice status
 toolforge jobs list
-toolforge jobs images
-webservice --backend=kubernetes python3.13 status
-test ! -e www/python/src || exit 1
-mkdir -p www/python
-git clone https://github.com/Derdaki/WikiContest-Manager.git www/python/src
-toolforge envvars create WCM_PRODUCTION 1
-toolforge envvars create WCM_HOST wikicontest-manager.toolforge.org
-toolforge envvars create WCM_SECRET
-toolforge envvars create WCM_OAUTH_ID
-toolforge envvars create WCM_OAUTH_SECRET
 ```
 
-Use a password-manager-generated signing key with at least 64 random characters. Do not overwrite any existing service. Expected project directory is /data/project/wikicontest-manager/www/python/src.
+Never run a service-wide cleanup or use a different tool account. Check [Toolforge accounts](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Tool_Accounts) and [Python hosting](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Web/Python) before provisioning.
 
-Create a private database using the assigned prefix. Determine the numeric account ID with SELECT USER() in sql local. Replace s12345 below with the returned database username, preserving the two underscores. Never display credential files.
+## Existing installation
+
+The initial clone used https://github.com/Derdaki/WikiContest-Manager.git and branch main. Toolforge provides the database credentials. The database name is the dedicated ToolsDB user plus two underscores and wikicontest. The [ToolsDB guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Database) describes the account prefix. The database uses utf8mb4 and utf8mb4_bin. For a fresh account only, the following creates an empty database and refuses an existing name.
 
 ```sh
-sql local
+test "$(id -un)" = tools.wikicontest-manager || exit 1
+cfg="$HOME/replica.my.cnf"
+host=tools.db.svc.wikimedia.cloud
+prefix=$(mariadb --defaults-file="$cfg" -h "$host" -Nse "SELECT SUBSTRING_INDEX(USER(),'@',1)")
+printf '%s' "$prefix" | grep -Eq '^s[0-9]+$' || exit 1
+mariadb --defaults-file="$cfg" -h "$host" -e "CREATE DATABASE ${prefix}__wikicontest CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"
 ```
 
-```sql
-SELECT USER();
-CREATE DATABASE s12345__wikicontest CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
-exit
-```
+The current environment has WCM_HOST set to wikicontest-manager.toolforge.org, WCM_PRODUCTION set to 1, a random WCM_SECRET signing key and a separate WCM_BACKUP_KEY for authenticated encryption. A new installation needs at least 64 random bytes for signing, encoded for text, and a URL-safe base64-encoded 32-byte Fernet key. Provision privately with the interactive toolforge envvars create command. Preserve the backup key separately before rotation. Never print values to a shared console. The optional OAuth variables are described in [the handoff](docs/OAUTH.md).
+
+## Runtime and updates
+
+Back up before an upgrade. Check for running workers and review migrations in a separate database. Pull only a reviewed revision into the dedicated clean checkout. For a new clone create the virtual environment inside the Python image. Run the following runtime commands in the python3.13 webservice shell or a one-off python3.13 job. The selected image has mariadb_config and lacks pkg-config.
 
 ```sh
-webservice --backend=kubernetes python3.13 shell
+set -eu
+test "$(id -un)" = tools.wikicontest-manager
 cd "$HOME/www/python"
-python3 -m venv venv
+umask 077
+test -d venv || python3 -m venv venv
 . venv/bin/activate
 cd src
+export MYSQLCLIENT_CFLAGS="$(mariadb_config --cflags)"
+export MYSQLCLIENT_LDFLAGS="$(mariadb_config --libs)"
 python -m pip install -r requirements.txt mysqlclient==2.3.2
 python -m pip check
 python manage.py check --deploy
 python manage.py migrate --plan
 python manage.py migrate
-python manage.py showmigrations
+python manage.py migrate --check
 python manage.py collectstatic --noinput
-python manage.py sync
-exit
+python manage.py check_deployment
 ```
 
-The WSGI module is src/app.py. WhiteNoise serves collected files only. Keep sources, home, logs and backups out of static directories.
-
-## Web and jobs
-
-Run only as the dedicated account. The periodic command skips drafts. Keep the real integration in draft. The example manual backfill and verification use contest ID 1. Replace with the selected contest ID.
+The runtime imports app from src/app.py. The uWSGI configuration in www/python/uwsgi.ini disables request logging to reduce callback exposure. The service was started with toolforge webservice python3.13 start. For an update use only the dedicated account and run the following from the bastion.
 
 ```sh
 test "$(id -un)" = tools.wikicontest-manager || exit 1
-webservice --backend=kubernetes python3.13 start
-webservice --backend=kubernetes python3.13 status
-toolforge jobs run wcm-sync --image python3.13 --command "www/python/venv/bin/python www/python/src/manage.py sync" --schedule "*/5 * * * *" --timeout 1200
-toolforge jobs list
+toolforge webservice python3.13 restart
+toolforge webservice status
+curl -fsS https://wikicontest-manager.toolforge.org/health/
 toolforge jobs show wcm-sync
-toolforge jobs logs wcm-sync
-tail -n 80 "$HOME/uwsgi.log"
-curl -fsS https://wikicontest-manager.toolforge.org/health/
-curl -sSI https://wikicontest-manager.toolforge.org/contests/
-curl -sSI https://wikicontest-manager.toolforge.org/api/v1/1/people/
+toolforge jobs show wcm-backup
+toolforge jobs show wcm-sessions
 ```
 
-Expect JSON status ok and login redirects for anonymous protected requests. Check real HTTPS, the OAuth callback, role isolation, CSRF forms, RTL rendering, downloads and worker execution. Never share logs containing OAuth callback codes or participant details.
+The webservice CLI emitted a deprecation warning. The working deployment remains on that CLI. Plan a separate migration to the Jobs webservice interface before retirement. No second webservice is required.
+
+## Existing schedules
+
+The [Jobs Framework](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Jobs_framework) runs the following commands. These are recreation instructions only if the named schedule is absent.
 
 ```sh
-toolforge jobs run wcm-backfill --image python3.13 --command "www/python/venv/bin/python www/python/src/manage.py sync --contest 1 --articles 100" --wait 1800
-toolforge jobs run wcm-visibility --image python3.13 --command "www/python/venv/bin/python www/python/src/manage.py verify_history 1" --schedule "17 2 * * *" --timeout 1800
-toolforge jobs logs wcm-backfill
-toolforge jobs show wcm-visibility
+test "$(id -un)" = tools.wikicontest-manager || exit 1
+run="www/python/venv/bin/python www/python/src/manage.py"
+toolforge jobs run wcm-sync --image python3.13 --command "$run sync" --schedule "*/5 * * * *" --timeout 1200 --retry 1
+toolforge jobs run wcm-backup --image python3.13 --command "$run archive_db" --schedule "17 2 * * *" --timeout 1800 --mem 1Gi --retry 1
+toolforge jobs run wcm-sessions --image python3.13 --command "$run clearsessions" --schedule "40 2 * * *" --timeout 300 --retry 1
 ```
 
-Use these maintenance commands individually. Restarting a cron job may trigger it immediately. Delete only the named schedule when deliberately disabling it. Do not flush the namespace.
+The worker skips drafts. The Arabic contest is held for simulations and has no active policy. The private import contains only the fixed-cutoff contest, source, normalized revision and article evidence. Derived records were rebuilt in MariaDB. No authentication records or decisions were imported. Do not schedule explicit backfills for this contest.
 
-```sh
-toolforge jobs restart wcm-sync
-toolforge jobs delete wcm-sync
-webservice --backend=kubernetes python3.13 restart
-webservice --backend=kubernetes python3.13 status
-curl -fsS https://wikicontest-manager.toolforge.org/health/
-```
-
-Verify that data survives restart and the next job advances checkpoints without duplicates. See [rollback and backup](docs/OPERATIONS.md).
+From the development environment run python ops/https_check.py and python ops/browser_check.py. The browser check uses Playwright and WCM_BROWSER or its installed Chromium. Recheck the database counts after restart and inspect only private, redacted logs. See [recovery and troubleshooting](docs/OPERATIONS.md).
