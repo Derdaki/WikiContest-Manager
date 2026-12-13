@@ -73,7 +73,7 @@ def purge_source(s):
     c.save(update_fields=["synced"])
 
 
-def ingest(s, items, until):
+def ingest(s, items, until, wiki=None):
     previous = s.snapshot
     last = s.last
     for rev in items:
@@ -99,6 +99,10 @@ def ingest(s, items, until):
                 notify(s.contest, "rules", s.title + " · " + str(last) + " → " + str(rid), rid)
         else:
             current = extract(text, s.parser, s.kind)
+            if wiki is not None and s.kind == "new":
+                from .reconcile import resolve_candidates
+
+                resolve_candidates(wiki, s.pageid, rid, current, previous, until)
         changes = delta(previous, current)
         with transaction.atomic():
             Revision.objects.get_or_create(
@@ -205,6 +209,8 @@ def materialize(c, result, until):
     for r in result["issues"]:
         digest = put("issue", r, r["at"], "pending", r)
         notify(c, "issue", r["issue"], digest)
+    for r in result["history_evidence"]:
+        put("history", r, r["at"], "pending", r)
     latest = c.policys.filter(effective__lte=until).last()
     repeat = latest.config.get("repeat", 0) if latest else 0
     if repeat:
@@ -217,7 +223,7 @@ def materialize(c, result, until):
         if r["state"] == "pending":
             put(
                 "issue",
-                dict(r, issue="completion unverified"),
+                dict(r, issue=r.get("reason", "unchecked")),
                 r["created"],
                 "pending",
                 [r["page"], r["rid"], r["user"], r["article"]],
@@ -258,7 +264,12 @@ def materialize(c, result, until):
         "revisions": result["revisions"],
         "gaps": gaps,
         "ambiguous": len(result["issues"]),
+        "repeated": sum(r.get("repeated", 0) for s in approved for r in s.snapshot),
+        "corroborated": sum(bool(r.get("identity_rid")) for r in result["reservations"]),
         "unverified": indeterminate,
+        "before_assignment": sum(
+            r.get("reason") == "before_assignment" for r in result["reservations"]
+        ),
         "duplicates": result["duplicates"],
         "history_flags": result["history_flags"],
         "issues": count,
@@ -299,7 +310,7 @@ def run(c, w=None, fact_budget=0, refresh=False):
                 s.save()
                 continue
             try:
-                ingest(s, w.revisions(s.pageid, c.start, until, s.last), until)
+                ingest(s, w.revisions(s.pageid, c.start, until, s.last), until, w)
             except Unavailable as exc:
                 if str(exc) == "Page unavailable":
                     purge_source(s)

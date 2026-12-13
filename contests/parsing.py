@@ -121,7 +121,20 @@ def row(a, u, s, d, cfg, reg=False):
             return None
         return {"issue": "missing participant", "article": a[:255]}
     if len(u) > 255 or re.search(r"[\[\]{}|<>?#؟/@]", u):
-        return {"issue": "ambiguous participant", "article": a[:255]}
+        problem = {"issue": "ambiguous participant", "article": a[:255]}
+        if (
+            not reg
+            and cfg.get("open_slots")
+            and cfg.get("min_bytes")
+            and u.startswith("؟")
+            and len(u) > 1
+            and not d
+            and not s
+        ):
+            candidate = row(a, u[1:], "", "", cfg) if "؟" not in u[1:] else None
+            if candidate and candidate.get("state") == "pending" and not candidate.get("issue"):
+                problem.update(raw_user=u, candidate=candidate["user"])
+        return problem
     if reg:
         accepted = cfg.get("accepted", "")
         return {
@@ -248,7 +261,7 @@ def extract(text, cfg, kind):
         raise ValueError("Oversized page")
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
     out = []
-    seen = set()
+    seen = {}
     matches = 0
     for i, record in enumerate(
         ADAPTERS[cfg.get("mode", "list")](text, cfg, kind == "registration"), 1
@@ -264,8 +277,16 @@ def extract(text, cfg, kind):
             r["row"] = i
         ident = (r.get("user"), r.get("article"))
         if ident in seen and r.get("user"):
+            original = seen[ident]
+            if kind == "registration" and not r.get("issue") and not original.get("issue"):
+                if original["state"] == r["state"]:
+                    original["repeated"] = original.get("repeated", 0) + 1
+                    continue
+                original.update(issue="conflicting registration", confidence=0, row=i)
+                continue
             r.update(issue="duplicate representation", row=i, confidence=0)
-        seen.add(ident)
+        else:
+            seen[ident] = r
         out.append(r)
     if not matches and text.strip():
         out.append({"issue": "unrecognized format", "confidence": 0})

@@ -14,6 +14,8 @@ def checked(config):
         "new",
         "development",
         "expires",
+        "expires_new",
+        "expires_development",
         "release",
         "sections",
         "repeat",
@@ -74,6 +76,8 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
     for version in policies:
         schedule(version["effective"], "policy", version)
     for title, f in facts.items():
+        if f.get("through"):
+            schedule(stamp(f["through"]) + timedelta(seconds=1), "stale", title)
         for point in f.get("points", []):
             schedule(stamp(point["at"]), "size", (title, point))
     rows = {}
@@ -90,10 +94,13 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
     last_count = Counter()
     config = {}
     version = 0
-    historical_issues = set()
+    historical_issues = {}
     gaps = []
     registered = set()
     duplicates = set()
+
+    def duration(r):
+        return config.get("expires_" + r["kind"], config.get("expires", 0))
 
     def state(r, at):
         status = r["state"]
@@ -101,27 +108,60 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
         if status == "pending" and r.get("min_bytes"):
             f = facts.get(title, {})
             point = sizes.get(title)
-            if not f or f.get("gap") or f.get("redirect") or f.get("missing"):
+            r.pop("reason", None)
+            r.pop("prior_rid", None)
+            if not f:
+                r["reason"] = "unchecked"
                 return "pending"
+            for reason in ("invalid", "gap", "redirect", "prior_rid"):
+                if f.get(reason):
+                    if reason == "prior_rid":
+                        r["prior_rid"] = f[reason]
+                    r["reason"] = reason
+                    return "pending"
             qualifying = best.get((title, r["user"]))
-            if made.get(title) == r["user"] and qualifying and qualifying["size"] >= r["min_bytes"]:
-                r.setdefault("completion_rid", qualifying["rid"])
-                return "completed"
-            if point and point["size"] >= r["min_bytes"]:
+            creator = made.get(title)
+            if creator and creator["actor"] == r["user"]:
+                if r.get("actor_id") and (
+                    r["actor_id"] != creator.get("actor_id")
+                    or r.get("creation_rid") != creator["rid"]
+                ):
+                    r["reason"] = "creator_mismatch"
+                    return "pending"
+                if qualifying and qualifying["size"] >= r["min_bytes"]:
+                    if creator.get("actor_id") != qualifying.get("actor_id"):
+                        r["reason"] = "creator_mismatch"
+                        return "pending"
+                    r.setdefault("completion_rid", qualifying["rid"])
+                    r.setdefault("completion_at", qualifying["at"])
+                    r.setdefault("completion_size", qualifying["size"])
+                    if stamp(r["completion_at"]) < r["created"]:
+                        r["reason"] = "before_assignment"
+                    return "completed"
+            if f.get("through") and iso(at) > f["through"]:
+                r["reason"] = "stale_evidence"
                 return "pending"
-            if (
-                title in made
-                and made[title] == r["user"]
-                or f.get("points")
-                and not point
-                and f["points"][0]["parent"] == 0
-            ):
+            if f.get("vacant"):
                 status = "active"
-        if (
-            status == "active"
-            and config.get("expires")
-            and r["created"] + timedelta(hours=config["expires"]) <= at
-        ):
+                r["reason"] = "awaiting_creation"
+            elif f.get("missing") or f.get("vacant") is False:
+                r["reason"] = "title_history"
+                return "pending"
+            elif not point and f.get("points") and f["points"][0]["parent"] == 0:
+                status = "active"
+            elif not creator:
+                r["reason"] = "no_creation"
+                return "pending"
+            elif creator["actor"] != r["user"]:
+                r["reason"] = "creator_mismatch"
+                return "pending"
+            elif point and point["size"] >= r["min_bytes"]:
+                r["reason"] = "other_growth"
+                return "pending"
+            else:
+                status = "active"
+                r["reason"] = "below_threshold"
+        if status == "active" and duration(r) and r["created"] + timedelta(hours=duration(r)) <= at:
             return "expired"
         return status
 
@@ -177,15 +217,15 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 version = item["version"]
                 recheck = True
                 for k, r in rows.items():
-                    if config.get("expires"):
-                        exp = r["created"] + timedelta(hours=config["expires"])
+                    if duration(r):
+                        exp = r["created"] + timedelta(hours=duration(r))
                         if exp > at:
                             schedule(exp, "expiry", k)
             elif kind == "size":
                 title, point = item
                 sizes[title] = point
                 if point["parent"] == 0:
-                    made[title] = point["actor"]
+                    made[title] = point
                 pair = (title, point["actor"])
                 if pair not in best or best[pair]["size"] < point["size"]:
                     best[pair] = point
@@ -193,6 +233,8 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                     if r["article"] == title:
                         affected.add(r["user"])
                         triggers[r["user"]].append(point["rid"])
+            elif kind == "stale":
+                affected.update(r["user"] for r in rows.values() if r["article"] == item)
             elif kind == "expiry":
                 if item in rows:
                     affected.add(item[1])
@@ -206,9 +248,11 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 current_issues[page] = [
                     dict(r, page=page, rid=rid, at=iso(at)) for r in d.get("issues", [])
                 ]
-                historical_issues.update(
-                    (page, r["issue"], r.get("row")) for r in d.get("issues", [])
-                )
+                for problem in d.get("issues", []):
+                    historical_issues.setdefault(
+                        (page, problem["issue"], problem.get("row")),
+                        dict(problem, page=page, rid=rid, at=iso(at)),
+                    )
                 if ch["kind"] == "registration":
                     for u, _ in d["remove"]:
                         registered.discard(u)
@@ -253,8 +297,8 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                         directions[u].add("+")
                     elif old and counted(old["current"]):
                         directions[u].add("-")
-                    if config.get("expires") and created + timedelta(hours=config["expires"]) > at:
-                        schedule(created + timedelta(hours=config["expires"]), "expiry", k)
+                    if duration(r) and created + timedelta(hours=duration(r)) > at:
+                        schedule(created + timedelta(hours=duration(r)), "expiry", k)
                     log(r, at, r["current"], rid)
         if recheck:
             affected.update(by_user)
@@ -360,4 +404,5 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
         "gaps": gaps,
         "duplicates": len(duplicates),
         "history_flags": len(historical_issues),
+        "history_evidence": list(historical_issues.values()),
     }

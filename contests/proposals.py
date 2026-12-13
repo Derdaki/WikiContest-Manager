@@ -16,12 +16,26 @@ PATTERNS = {
 
 
 def proposals(text):
+    # A separate cap mentioned elsewhere in the document changes the scope.
+    arabic_split = "منفصل" in text and "المهام" in text and "المقالات الجديدة" in text
     for line in text.splitlines():
         plain = mw.parse(line).strip_code().strip()
         for name, pat in PATTERNS.items():
             match = re.search(pat, number(plain), re.IGNORECASE)
             if match:
+                if arabic_split and name in ("combined", "expires"):
+                    name = "new" if name == "combined" else "expires_new"
                 yield name, int(match[1]), plain[:420]
+        if arabic_split:
+            digits = number(plain)
+            if "مهمتين" in plain and ("حجز" in plain or "المهام الخاصة" in plain):
+                yield "development", 2, plain[:420]
+            days = re.search(r"(\d{1,3})\s*أيام", digits)
+            if days and "المهمة الخاصة" in plain:
+                yield "expires_development", 24 * int(days[1]), plain[:420]
+            thousands = re.search(r"(\d{1,3})\s*آلاف بايت", digits)
+            if thousands:
+                yield "min_bytes", 1000 * int(thousands[1]), plain[:420]
 
 
 def suggest(c):

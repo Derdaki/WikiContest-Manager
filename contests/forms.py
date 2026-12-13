@@ -98,6 +98,8 @@ class Rules(forms.Form):
     new = forms.IntegerField(min_value=0, max_value=1000, required=False)
     development = forms.IntegerField(min_value=0, max_value=1000, required=False)
     expires = forms.IntegerField(min_value=0, max_value=10000, required=False)
+    expires_new = forms.IntegerField(min_value=0, max_value=10000, required=False)
+    expires_development = forms.IntegerField(min_value=0, max_value=10000, required=False)
     release = forms.BooleanField(required=False)
     registration = forms.BooleanField(required=False)
     repeat = forms.IntegerField(min_value=0, max_value=1000, required=False)
@@ -129,6 +131,7 @@ class Rules(forms.Form):
                         "points_development",
                     ]
                 },
+                **{k: d[k] for k in ("expires_new", "expires_development") if d[k] is not None},
                 "global": d["combined"] or 0,
                 "release": d["release"],
                 "registration": d["registration"],

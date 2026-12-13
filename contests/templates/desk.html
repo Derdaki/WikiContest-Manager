@@ -20,6 +20,7 @@
 {% if edit %}<form class="line" method="post" action="../control/">{% csrf_token %}{% if not c.simulation_only %}<button name="op" value="queued">{{ t.history }}</button><button class="primary" name="op" value="active">{{ t.activate }}</button>{% endif %}<a href="../rules/">{{ t.rules }}</a></form>{% endif %}
 <div class="stats">{% for k,v in c.quality.items %}<span>{{ k|label:t }}<strong>{{ v }}</strong></span>{% endfor %}</div>
 {% for s in tracked %}<p><a href="{{ s.url }}">{{ s.leaf }}</a> {{ s.last }} · {{ s.checked|date:"Y-m-d H:i" }} {{ s.issue }}</p>{% endfor %}
+{% if flags %}<h3>{{ t.history_flags }}</h3>{% include 'records.html' with rows=flags review=False %}<div class="line">{% if flags.has_previous %}<a href="?page={{ flags.previous_page_number }}">‹ {{ flags.previous_page_number }}</a>{% endif %}{{ flags.number }} / {{ flags.paginator.num_pages }}{% if flags.has_next %}<a href="?page={{ flags.next_page_number }}">{{ flags.next_page_number }} ›</a>{% endif %}</div>{% endif %}
 {% for j in c.runs.all reversed %}<p>{{ j.started|date:"Y-m-d H:i" }} · {{ j.status }} {{ j.detail }}</p>{% endfor %}
 {% elif section == 'settings' %}
 <form class="line" method="post" action="../control/">{% csrf_token %}
@@ -28,7 +29,7 @@
 <form method="post" action="../control/" class="line">{% csrf_token %}<input name="subject" aria-label="Wikimedia ID" placeholder="Wikimedia ID" required><select name="role" aria-label="{{ t.role }}"><option>viewer</option><option>reviewer</option><option>organizer</option><option>remove</option></select><button name="op" value="role">{{ t.save }}</button></form>{% endif %}
 {% for member in c.memberships.all %}<p>{{ member.user.wiki.name }} · {{ member.role }}</p>{% endfor %}
 <h3>{{ t.event }}</h3>{% for x in audits %}<p>{{ x.at|date:"Y-m-d H:i" }} · {{ x.actor.wiki.name }} · {{ x.action }}</p>{% endfor %}
-{% elif section == 'scores' %}{% if ranks == None %}{{ t.disabled }}{% else %}{% for u,n in ranks %}<p>{{ u }} · {{ n }}</p>{% empty %}{{ t.empty }}{% endfor %}{% endif %}
+{% elif section == 'scores' %}{% if ranks == None %}{{ t.disabled }}{% else %}{% if review %}<div class="line"><a href="/export/{{ c.pk }}/scores.csv">CSV</a><a href="/export/{{ c.pk }}/scores.xlsx">XLSX</a><a href="/api/v1/{{ c.pk }}/scores/">JSON</a></div>{% endif %}{% for u,n in ranks %}<p>{{ u }} · {{ n }}</p>{% empty %}{{ t.empty }}{% endfor %}{% endif %}
 {% elif section == 'notices' %}{% for x in pg %}<div class="item">{{ x.at|date:"Y-m-d H:i" }} · {{ x.kind|label:t }} · {{ x.message }}</div>{% empty %}{{ t.empty }}{% endfor %}
 {% else %}
 {% if person %}<h3><a href="{{ person.profile }}">{{ person.name }}</a> · <a href="{{ person.contributions }}">↗ {{ t.submission }}</a></h3>

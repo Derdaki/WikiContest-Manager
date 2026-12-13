@@ -87,6 +87,26 @@ min_bytes|حجم الإنجاز بالبايت|Completion threshold in bytes|Seu
 open_slots|تجاهل الخانات الشاغرة وعلامات الاستفهام|Skip vacant and question-mark slots|Ignorer les places libres et les points d’interrogation
 blank|حالة الخانة الفارغة|Blank status means|État vide
 combined|الحد الإجمالي لكل الصفحات|Combined limit across all pages|Limite globale
+before_assignment|تحقق شرط الحجم قبل الحجز|Threshold reached before assignment|Seuil atteint avant réservation
+conflicting registration|حالتا تسجيل مختلفتان|Conflicting registration|Inscriptions contradictoires
+ambiguous participant|هوية غير واضحة|Unclear participant|Identité incertaine
+unknown status|علامة حالة غير معروفة|Unknown status marker|Statut inconnu
+repeated|تسجيلات مكررة متطابقة|Repeated registrations|Inscriptions identiques
+corroborated|هويات طابقت سجل الإنشاء|Identities corroborated by creation|Identités corroborées
+unchecked|لم يُفحص سجل المقالة بعد|Article history not checked|Historique à vérifier
+prior_rid|سجل سابق لبداية المسابقة|History predates contest|Historique antérieur
+creator_mismatch|تحتاج هوية المنشئ إلى مراجعة|Creator needs review|Créateur à vérifier
+stale_evidence|يلزم تحديث سجل المقالة|Refresh article evidence|Actualiser les preuves
+awaiting_creation|بانتظار الإنشاء|Awaiting creation|En attente de création
+title_history|عنوان مفقود له سجل يحتاج إلى مراجعة|Missing title with log activity|Titre absent avec journal
+no_creation|لا دليل كافٍ على الإنشاء|Creation unverified|Création non vérifiée
+other_growth|بلغ الحجم المطلوب بتعديل آخر|Threshold reached by another editor|Seuil atteint par un autre compte
+below_threshold|دون الحجم المطلوب|Below size threshold|Taille insuffisante
+redirect|تحويلة تحتاج إلى مراجعة|Redirect needs review|Redirection à vérifier
+gap|سجل مقالة غير مكتمل|Incomplete article history|Historique incomplet
+invalid|عنوان خارج نطاق المقالات أو غير صالح|Invalid or outside article namespace|Titre non admissible
+expires_new|مدة حجز مقالة جديدة بالساعات (اختياري)|New article hours (optional)|Durée des créations en heures (facultatif)
+expires_development|مدة حجز التطوير بالساعات (اختياري)|Development hours (optional)|Durée des améliorations en heures (facultatif)
 expires|مدة الحجز بالساعات|Reservation duration in hours|Durée en heures
 release|إنهاء احتساب الحجز عند انتهاء المهلة|Stop counting on expiry|Libérer à expiration
 repeat|عتبة التكرار|Repeat threshold|Seuil de répétition

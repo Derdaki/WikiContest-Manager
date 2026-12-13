@@ -1,8 +1,9 @@
-{% extends 'base.html' %}{% block main %}
+{% extends 'base.html' %}{% load ui %}{% block main %}
 {% if great %}<p class="alert"><a href="https://ar.wikipedia.org/w/index.php?oldid=78516987">#78516987</a> {{ t.discrepancy }}</p>{% endif %}
 {% if simulated %}<section class="panel"><h3>{{ t.simulation }}</h3><p>{{ t.episode }} · {{ total }}</p>{% for name,before,after in changes %}<div><bdi>{{ name }}</bdi> <bdi dir="ltr">{{ before }} → {{ after }}</bdi></div>{% empty %}{{ t.empty }}{% endfor %}</section>{% endif %}
 <a href="?suggest=1">{{ t.suggest }}</a>
-{% if request.GET.suggest %}<p>{{ t.caution }}</p>{% for rule,value,quote,rid in proposals %}<blockquote><a href="https://{{ c.host }}/w/index.php?oldid={{ rid }}">#{{ rid }}</a> · {{ rule }} · {{ value }}<p>{{ quote }}</p></blockquote>{% empty %}{{ t.empty }}{% endfor %}{% endif %}
+{% if request.GET.suggest %}<p>{{ t.caution }}</p>{% for rule,value,quote,rid in proposals %}<blockquote><a href="https://{{ c.host }}/w/index.php?oldid={{ rid }}">#{{ rid }}</a> · {{ rule|label:t }} · {{ value }}<p>{{ quote }}</p></blockquote>{% empty %}{{ t.empty }}{% endfor %}{% endif %}
+{% if great %}<div class="line"><form method="post">{% csrf_token %}<input type="hidden" name="combined" value="3"><button>{{ t.simulate }} · {{ t.combined }} 3</button></form><form method="post">{% csrf_token %}<input type="hidden" name="new" value="3"><input type="hidden" name="development" value="2"><button>{{ t.simulate }} · {{ t.new }} 3 + {{ t.development }} 2</button></form></div>{% endif %}
 <p>{{ t.rulehint }}</p>
 <form method="post">{% csrf_token %}<div class="grid">{{ form.as_div }}</div><button class="primary">{{ t.simulate }}</button> {% if not great %}<button name="save" value="1">{{ t.save }}</button>{% endif %}</form>
 {% for version in c.policys.all %}<details><summary>{{ t.version }} {{ version.version }} · {{ version.effective|date:"Y-m-d H:i" }} UTC</summary><p>{{ version.evidence }}</p><code>{{ version.config }}</code></details>{% endfor %}

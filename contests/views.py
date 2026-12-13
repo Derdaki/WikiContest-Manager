@@ -397,7 +397,13 @@ def desk(request, pk, section="overview"):
     elif section == "notices":
         ctx.update(pg=Paginator(c.notices.order_by("-at"), 50).get_page(request.GET.get("page")))
     elif section == "quality":
-        ctx.update(tracked=c.sources.filter(kind__in=TRACKED))
+        ctx.update(
+            tracked=c.sources.filter(kind__in=TRACKED),
+            flags=Paginator(
+                c.records.filter(category="history").select_related("contest").order_by("at", "pk"),
+                30,
+            ).get_page(request.GET.get("page")),
+        )
     else:
         raise Http404
     return render(request, "desk.html", ctx)

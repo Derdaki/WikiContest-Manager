@@ -69,6 +69,13 @@ def report(request, c, section, fmt):
     }
     if section == "quality":
         rows = [dict(c.quality, status=c.status, synced=c.synced)]
+    elif section == "scores":
+        from .workflow import rankings
+
+        ranking = rankings(c)
+        meta["provisional"] = True
+        meta["scoring_enabled"] = ranking is not None
+        rows = [{"participant": u, "points": n} for u, n in ranking or []]
     elif section == "config":
         rows = [
             {

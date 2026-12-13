@@ -346,7 +346,7 @@ def test_private_appeal(setup, client):
     assert case.reviewer == other
 
 
-def test_versioned_score_and_no_self_scoring(setup):
+def test_versioned_score_and_no_self_scoring(setup, client):
     c, u = setup
     c.status = "active"
     c.quality = {"issues": 0}
@@ -377,12 +377,25 @@ def test_versioned_score_and_no_self_scoring(setup):
         evidence="Agreed",
     )
     assert rankings(c) == [("Ada", 5)]
+    scores = client.get(f"/api/v1/{c.pk}/scores/").json()
+    assert scores["meta"]["provisional"] and scores["rows"] == [{"participant": "Ada", "points": 5}]
+    assert client.get(f"/export/{c.pk}/scores.xlsx").status_code == 200
+    Membership.objects.filter(user=u).update(role="viewer")
+    assert client.get(f"/api/v1/{c.pk}/scores/").status_code == 403
 
 
 def test_proposal_is_inert(setup):
     from contests.proposals import proposals
 
     assert next(iter(proposals("حجز ٣ مقالات خلال ٤٨ ساعة")))[1] == 48
+    text = "حجز ٣ مقالات خلال ٤٨ ساعة (٤ آلاف بايت)\nحجز المهام الخاصة منفصل عن المقالات الجديدة\nحجز مهمتين\nنفذ المهمة الخاصة خلال ٤ أيام"
+    assert {k: v for k, v, _ in proposals(text)} == {
+        "new": 3,
+        "development": 2,
+        "expires_new": 48,
+        "expires_development": 96,
+        "min_bytes": 4000,
+    }
     assert Policy.objects.count() == 0
 
 
@@ -485,3 +498,17 @@ def test_great_contest_draft_hold(setup, client, monkeypatch):
     Contest.objects.filter(pk=c.pk).update(status="active")
     call_command("sync")
     fake.assert_not_called()
+
+
+def test_one_time_handoff(setup):
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    c, u = setup
+    c.memberships.all().delete()
+    with pytest.raises(CommandError):
+        call_command("assign_draft_owner", c.pk, subject="1", name="Someone")
+    call_command("assign_draft_owner", c.pk, subject="1", name="Admin")
+    assert c.memberships.get().user == u and c.audits.count() == 1
+    with pytest.raises(CommandError):
+        call_command("assign_draft_owner", c.pk, subject="1", name="Admin")

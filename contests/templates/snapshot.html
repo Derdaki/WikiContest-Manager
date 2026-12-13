@@ -11,6 +11,7 @@
 {% for name,n,people,open in comparisons %}<tr><td>{{ name }}</td><td>{{ n }}</td><td>{{ people }}</td><td>{{ open }}</td></tr>{% endfor %}</table></article>
 <p>تبدأ الفترة عند تجاوز الحد وتنتهي عند العودة إليه. استمرار التجاوز لا ينشئ فترة جديدة. قد تُحسب فترتان متزامنتان إذا تجاوز المشارك حدّين مستقلين.</p>
 <h2>حدود البيانات</h2><p>تحتاج {{ c.quality.unverified }} حالة إلى التحقق من الإنجاز، و{{ c.quality.ambiguous }} من السجلات الحالية إلى مراجعة الاستخراج. استُبعدت الحالات غير المحسومة من العدد النشط. بلوغ الحجم بتعديل للمشارك قرينة أولية ولا يثبت الجودة أو مقدار مساهمته وحده. لا تعني الأصفار ثبوت الالتزام.</p>
+<p>احتسبنا الحجز الصريح لعنوان لم يُنشأ بعد عند غياب نشاط ظاهر في سجله. وجدنا {{ c.quality.before_assignment }} حالة بلغ فيها المقال الحجم المطلوب قبل تسجيل الحجز. تحتاج الأهلية إلى مراجعة منفصلة. بقيت {{ c.quality.history_flags }} ملاحظات على نسخ سابقة.</p>
 <h2>الصفحات والنسخ المرجعية</h2>
 <article><table><tr><th>الصفحة</th><th>النوع</th><th>النسخ</th><th>السجلات المستخرجة</th><th>آخر نسخة</th></tr>
 {% for title,rid,revs,n,kind in rows %}<tr><td>{{ title }}</td><td>{% if kind == 'new' %}جديد{% elif kind == 'development' %}تطوير{% else %}تسجيل{% endif %}</td><td>{{ revs }}</td><td>{{ n }}</td><td><a href="https://{{ c.host }}/w/index.php?oldid={{ rid }}">{{ rid }}</a></td></tr>{% endfor %}</table></article>

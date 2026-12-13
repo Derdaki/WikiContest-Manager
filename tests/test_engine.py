@@ -192,7 +192,9 @@ def test_arabic_sample():
 def test_dupe_registration():
     s = "{{وب: مسابقة ويكيبيديا العربية الكبرى/مشارك|المستخدم=اسم|الحالة=مقبول}}"
     x = extract(s + "\n" + s, REGISTER, "registration")
-    assert x[0]["state"] == "registered" and x[1]["issue"] == "duplicate representation"
+    assert len(x) == 1 and x[0]["state"] == "registered" and x[0]["repeated"] == 1
+    y = extract(s + "\n" + s.replace("مقبول", "مرفوض"), REGISTER, "registration")
+    assert y[0]["issue"] == "conflicting registration"
 
 
 @pytest.mark.parametrize(
