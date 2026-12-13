@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% load ui %}{% block main %}<div class="line heading"><h1>{{ t.directory }}</h1><a href="/new/" class="primary">{{ t.setup }}</a></div>
+<p><bdi>{{ user.wiki.name }}</bdi> · Wikimedia ID {{ user.wiki.subject }}</p>
+{% for c in contests %}<a class="item line" href="/c/{{ c.pk }}/overview/"><b>{{ c.name }}</b><span>{{ c.host }}</span><span>{{ c.status|label:t }}</span></a>{% empty %}<p>{{ t.how }}</p>{% endfor %}{% endblock %}

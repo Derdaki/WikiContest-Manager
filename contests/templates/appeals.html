@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% load ui %}{% block main %}<article>
+<h1>{{ t.appeals }} · {{ contest.name }}</h1>
+{% if contest.appeals_enabled %}<form method="post">{% csrf_token %}<label>{{ t.correction }}<textarea required maxlength="1500" name="message"></textarea></label> <button class="primary">{{ t.save }}</button></form>{% endif %}
+{% for case in cases %}<section class="item"><h3>#{{ case.pk }} · <bdi>{{ case.name }}</bdi> · {{ case.status|label:t }}</h3><p>{{ case.message }}</p><p>{{ case.answer }}</p>
+{% if can_review and case.status == 'pending' and case.applicant_id != user.pk %}
+<form method="post">{% csrf_token %}<input type="hidden" name="case" value="{{ case.pk }}"><select name="result" aria-label="{{ t.status }}"><option value="information">{{ t.information }}</option><option value="resolved">{{ t.resolved }}</option><option value="dismissed">{{ t.dismissed }}</option></select>
+<textarea name="message" required maxlength="1500" aria-label="{{ t.reason }}"></textarea><button>{{ t.review }}</button></form>{% endif %}</section>{% empty %}<p>{{ t.empty }}</p>{% endfor %}</article>{% endblock %}

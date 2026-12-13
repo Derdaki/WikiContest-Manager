@@ -1,0 +1,20 @@
+{% load static ui %}<!doctype html>
+<html lang="{{ lang }}" dir="{% if lang == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% if c %}{{ c.name }} · {% endif %}WikiContest Manager</title>
+<link rel="stylesheet" href="{% static 'codex.css' %}"><link rel="stylesheet" href="{% static 'site.css' %}"><script defer src="{% static 'site.js' %}"></script></head>
+<body><header><div class="wrap line"><a class="brand" href="/" dir="ltr"><span>W</span> WikiContest Manager</a>
+<nav><a href="/info/guide/">{{ t.guide }}</a>{% if user.is_authenticated %}<a href="/contests/">{{ t.directory }}</a>{% endif %}</nav>
+<div class="line languages"><a lang="ar" href="/language/ar/">عربي</a><a href="/language/en/">EN</a><a href="/language/fr/">FR</a><button type="button" id="theme" aria-label="Light / Dark">◐</button></div>
+{% if user.is_authenticated %}<form method="post" action="/logout/">{% csrf_token %}<button>{{ t.logout }}</button></form>{% endif %}</div></header>
+<main class="wrap" id="main">
+{% for message in messages %}<p class="alert" role="alert">{{ message }}</p>{% endfor %}
+{% if c %}<div class="line heading"><div><a href="{{ c.home }}">{{ c.host }}</a><h1>{{ c.name }}</h1></div><strong class="badge">{{ c.status|label:t }}</strong></div>
+<div class="workspace"><nav class="side">
+{% for tab in tabs %}{% if edit or section == 'rules' or form or tab != 'settings' and tab != 'sources' and tab != 'rules' %}<a href="/c/{{ c.pk }}/{{ tab }}/" {% if tab == section %}aria-current="page"{% endif %}>{{ tab|label:t }}</a>{% endif %}{% endfor %}</nav><section>
+<div class="line"><h2>{{ section|label:t }}</h2><a href="/c/{{ c.pk }}/quality/">{{ c.coverage|label:t }}</a></div>
+{% if c.coverage != 'sufficient' %}<p class="alert">{{ t.notice }}</p>{% endif %}{% endif %}
+{% block main %}{% endblock %}{% if c %}</section></div>{% endif %}
+<p hidden role="status" id="busy">{{ t.loading }}</p></main>
+<footer><div class="wrap line"><small>{{ t.independent }}</small><nav><a href="/info/about/">{{ t.about }}</a><a href="/info/privacy/">{{ t.privacy }}</a><a href="https://github.com/Derdaki/WikiContest-Manager">GitHub</a></nav></div></footer>
+</body></html>

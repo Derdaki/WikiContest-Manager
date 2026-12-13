@@ -1,0 +1,6 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE="manager.settings"
+testpaths=["tests"]
+[tool.ruff]
+exclude=["local","**/migrations"]
+line-length=100

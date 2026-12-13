@@ -1,0 +1,14 @@
+.venv/
+*.sqlite3*
+*.log
+.env*
+!.env.example
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+local/
+*.pyc
+*.bak
+.coverage
+node_modules/

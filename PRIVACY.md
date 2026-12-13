@@ -1,0 +1,9 @@
+# Privacy
+
+This independent community tool stores Wikimedia OAuth subjects and public account names, prior names observed at login, contest roles and configuration, public page and revision identifiers, timestamped assignment changes, public article size evidence, decisions and private correction requests. Public information can still be sensitive in aggregate. No Wikimedia password is requested. OAuth tokens are used for the profile exchange only. No private wiki logs or linkage of anonymous persons is attempted.
+
+Session cookies are necessary. Theme preference uses browser storage. No third-party analytics are embedded. Authorized members see their contest dashboards. Reviewers and organizers can access restricted evidence and reports. Appeals are limited to the applicant and authorized decision makers. Platform administration grants no editorial role. Operations staff with database access must keep data private.
+
+The preview has no automatic archival deletion schedule. Operators must establish a disclosed contest-specific retention period before public use. Retain private records only through judging and correction needs. Archive disables monitoring but retains history. On a legitimate deletion or revision-visibility request, pause monitoring, restrict dashboards, revalidate public history, remove affected data from active storage and exports, expire copies in backups and record remediation without preserving removed content. See [operations](docs/OPERATIONS.md).
+
+Request correction through a contest's enabled appeal form or privately through the [maintainer's Wikimedia profile](https://meta.wikimedia.org/wiki/User:DERDAKI_ILIAS). Include a contest reference and revision ID. Avoid sensitive personal data and never post private disputes or participant reports to a public issue tracker.

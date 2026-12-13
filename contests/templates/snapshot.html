@@ -1,0 +1,17 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>مقارنة قواعد الحجز | WikiContest Manager</title>
+<style>body{font:17px/1.8 Tahoma,Arial,sans-serif;color:#172439;max-width:960px;padding:24px 5%;margin:auto}header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;color:#385884;border-bottom:1px solid #cdd7e6;padding-block:16px}h1{line-height:1.45;font-size:clamp(24px,4vw,36px)}aside{background:#fff7de;border-inline-start:4px solid #a16c00;padding:12px 20px}section{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:24px 0}section div{padding:15px;background:#eef3fc}strong{display:block;font-size:32px}table{width:100%;border-collapse:collapse;text-align:start;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #d7dde7;text-align:start;padding:10px}th{background:#f0f4fa}a{color:#2854a2}article{overflow-x:auto}small{color:#526176}footer{margin-block-start:24px}tr{break-inside:avoid}</style></head>
+<body><header><bdi>WikiContest Manager</bdi><span>تقرير داخلي · محاكاة فقط</span></header>
+<h1>{{ c.name }}</h1><p>مقارنة قواعد الحجز من بداية المسابقة إلى <bdi>{{ c.synced|date:"Y-m-d H:i:s" }} UTC</bdi></p>
+<aside>البيانات جزئية وتمثل لقطة تاريخية. هذه الفترات المحتملة ليست أحكامًا على المشاركين. لا تستخدم الأعداد لإرسال تنبيه أو فرض عقوبة. لم تُفعّل أي قاعدة بهذه المحاكاة.</aside>
+<section><div>المصادر المعالجة<strong>{{ c.quality.processed }}</strong></div><div>النسخ المفحوصة<strong>{{ c.quality.revisions }}</strong></div><div>المسجّلون المقبولون<strong>{{ registered }}</strong></div><div>سجلات الحجز<strong>{{ reservations }}</strong></div></section>
+<h2>أثر تفسير القاعدة</h2><p>تنصّ <a href="https://ar.wikipedia.org/w/index.php?oldid=78516987">شروط الحجز المنشورة</a> على فصل المهام عن المقالات الجديدة. في المحاكاة الأولى يسري حد واحد على جميع القوائم.</p>
+<article><table><tr><th>الفرضية</th><th>الفترات المحتملة</th><th>المشاركون المعنيون</th><th>فترات مفتوحة مرصودة</th></tr>
+{% for name,n,people,open in comparisons %}<tr><td>{{ name }}</td><td>{{ n }}</td><td>{{ people }}</td><td>{{ open }}</td></tr>{% endfor %}</table></article>
+<p>تبدأ الفترة عند تجاوز الحد وتنتهي عند العودة إليه. استمرار التجاوز لا ينشئ فترة جديدة. قد تُحسب فترتان متزامنتان إذا تجاوز المشارك حدّين مستقلين.</p>
+<h2>حدود البيانات</h2><p>تحتاج {{ c.quality.unverified }} حالة إلى التحقق من الإنجاز، و{{ c.quality.ambiguous }} من السجلات الحالية إلى مراجعة الاستخراج. استُبعدت الحالات غير المحسومة من العدد النشط. بلوغ الحجم بتعديل للمشارك قرينة أولية ولا يثبت الجودة أو مقدار مساهمته وحده. لا تعني الأصفار ثبوت الالتزام.</p>
+<h2>الصفحات والنسخ المرجعية</h2>
+<article><table><tr><th>الصفحة</th><th>النوع</th><th>النسخ</th><th>السجلات المستخرجة</th><th>آخر نسخة</th></tr>
+{% for title,rid,revs,n,kind in rows %}<tr><td>{{ title }}</td><td>{% if kind == 'new' %}جديد{% elif kind == 'development' %}تطوير{% else %}تسجيل{% endif %}</td><td>{{ revs }}</td><td>{{ n }}</td><td><a href="https://{{ c.host }}/w/index.php?oldid={{ rid }}">{{ rid }}</a></td></tr>{% endfor %}</table></article>
+<footer><span>تاريخ التقرير <bdi>{{ generated|date:"Y-m-d H:i" }} UTC</bdi></span><bdi>DERDAKI ILIAS</bdi></footer></body></html>

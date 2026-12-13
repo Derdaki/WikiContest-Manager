@@ -1,0 +1,15 @@
+# Parser adapters
+
+The registry in contests/parsing.py maps a mode to a function of source text, validated settings and a registration flag. Yield records with user, article, state, optional signed timestamp and diagnostics. A vacant slot is explicitly skipped only in open-slot mode. Invalid rows must surface as issues. Confidence 1 means structurally recognized and 0 requires inspection. These values are not probabilities.
+
+- Table uses mwparserfromhell row and cell tags. Choose a 1-based table and 1-based article, user, status and timestamp columns. Header rows are ignored. Development uses table 1, columns 2, 7 and 8. Blank status requires review.
+- Template matches a configured template and parameter names. Cached parsing handles repeated lines. Multi-line nesting falls back to parsing a page. Great Contest new lists use تقدم تطوير مقالة مشروع ويكي/صف and المقالة and المستخدم. Question-mark placeholders explicitly mean open slots for this preset. A nonempty malformed name goes to review. The participants preset uses the مشارك subpage template and the مقبول marker.
+- List accepts bullet, numbered and nested entries with a single article and one participant. It recognizes localized talk, contribution and user links, selected signature templates and localized dates. Unzoned signatures are interpreted as UTC for display only.
+
+Raw Wikitext in previews is escaped. No template execution or general expansion occurs. Monitor underlying leaf pages directly. Comments are stripped. Ambiguous template fragments, atypical markup split across lines, plain prose, partial rows, transclusions outside discovered roots, multiple headings in a table and custom signatures still require manual sampling. An empty match on nonempty text raises a diagnostic. Mixed-format pages can still hide unrecognized work.
+
+Normalize whitespace, underscores, Unicode NFC, direction controls and the first character only. Identity helpers accept stable IDs when available. OAuth records renamed identities seen at login. Historical participant links generally yield names only. No automatic fuzzy account linking occurs. Article page IDs can coalesce known aliases. Red links, unresolved redirects, missing/deleted pages and uncertain histories stay pending when a size check is required. Separate released and later re-reserved attempts remain timeline events. Ambiguous duplicate representations are flagged.
+
+Size completion requires a creation attributed to the participant and an observed qualifying revision by that participant. The qualifying revision link is retained even if a later edit is by another contributor. This heuristic cannot establish net authorship, bot-adjusted byte totals, originality or editorial quality. Development completion uses explicit source markers. Existence alone never closes a reservation.
+
+To add an adapter, add a registered callable, form mode, translated instructions, fixtures for missing and malformed cases and an independently labeled sample. Test returning to a previous snapshot and reprocessing the same revision.

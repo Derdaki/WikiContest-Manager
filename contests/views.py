@@ -1,0 +1,420 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db import DatabaseError, connection, transaction
+from django.db.models import Count, Sum
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.timezone import now
+from django.views.decorators.http import require_POST
+
+from . import presets
+from .access import authorize, independent, names
+from .forms import KINDS, Parser, Rules, Setup
+from .i18n import words
+from .models import Contest, Identity, Membership, Person, Policy, Source
+from .parsing import extract
+from .proposals import suggest
+from .reports import report, select
+from .sync import TRACKED, discover, evaluate
+from .wiki import Unavailable, Wiki, address
+from .workflow import REVIEW, audit, decide, rankings
+
+EDIT = ("owner", "organizer")
+
+
+def health(request):
+    try:
+        with connection.cursor() as cur:
+            cur.execute("SELECT 1")
+            cur.fetchone()
+    except DatabaseError:
+        return JsonResponse({"status": "unavailable"}, status=503)
+    return JsonResponse({"status": "ok"})
+
+
+def public(request, section="home"):
+    if section not in ("home", "guide", "privacy", "about"):
+        raise Http404
+    return render(request, "public.html", {"section": section})
+
+
+def language(request, lang):
+    if lang in ("ar", "en", "fr"):
+        request.session["language"] = lang
+    return redirect("/contests/" if request.user.is_authenticated else "/")
+
+
+@login_required
+def directory(request):
+    names(request.user)
+    return render(
+        request,
+        "directory.html",
+        {"contests": Contest.objects.filter(memberships__user=request.user).order_by("-pk")},
+    )
+
+
+def localized(request, form):
+    t = words(request)
+    for k, f in form.fields.items():
+        if k in t:
+            f.label = t["rules_url"] if k == "rules" else t[k]
+    return form
+
+
+@login_required
+def setup(request):
+    names(request.user)
+    form = localized(request, Setup(request.POST if request.method == "POST" else None))
+    if form.is_valid():
+        with transaction.atomic():
+            c = Contest.objects.create(**form.cleaned_data)
+            Membership.objects.create(contest=c, user=request.user, role="owner")
+            audit(c, request.user, "create")
+        request.session["language"] = c.language
+        try:
+            discover(c, Wiki(c.host))
+        except (Unavailable, ValueError):
+            messages.error(request, words(request)["retry"])
+        return redirect("desk", c.pk, "sources")
+    return render(request, "setup.html", {"form": form})
+
+
+def editable(request, c):
+    independent(request.user, c)
+    if c.lease and c.lease > now():
+        raise PermissionDenied
+
+
+def changed(c, user, action, **details):
+    c.config_version += 1
+    c.save()
+    audit(c, user, action, **details)
+
+
+@login_required
+@require_POST
+def control(request, pk):
+    m = authorize(request, pk, EDIT)
+    c = m.contest
+    op = request.POST.get("op")
+    p = request.POST
+    t = words(request)
+    dest = "overview"
+    if op == "discover":
+        editable(request, c)
+        try:
+            discover(c, Wiki(c.host))
+            audit(c, request.user, "discover")
+        except (Unavailable, ValueError):
+            messages.error(request, t["retry"])
+        return redirect("desk", pk, "sources")
+    if op == "add":
+        editable(request, c)
+        try:
+            h, title = address(p["url"], c.host)
+            _, pg = next(Wiki(h).info([title]))
+            if not pg.get("pageid") or pg["ns"] <= 0:
+                raise ValueError
+            Source.objects.get_or_create(
+                contest=c, pageid=pg["pageid"], defaults={"title": pg["title"]}
+            )
+            c.synced = None
+            changed(c, request.user, "add", page=pg["pageid"])
+        except (Unavailable, ValueError):
+            messages.error(request, t["retry"])
+        return redirect("desk", pk, "sources")
+    with transaction.atomic():
+        c = Contest.objects.select_for_update().get(pk=pk)
+        if op == "duplicate":
+            new = Contest.objects.get(pk=c.pk)
+            new.pk = None
+            new.name = c.name[:140] + " (copy)"
+            new.synced = new.discovered = new.lease = None
+            new.status = "draft"
+            new.quality = {}
+            new.token = ""
+            new.config_version = 1
+            new.save()
+            Membership.objects.create(contest=new, user=request.user, role="owner")
+            for s in c.sources.all():
+                Source.objects.create(
+                    contest=new,
+                    title=s.title,
+                    pageid=s.pageid,
+                    kind=s.kind,
+                    section=s.section,
+                    parser=s.parser,
+                )
+            audit(new, request.user, "duplicate", original=c.pk)
+            return redirect("desk", new.pk, "sources")
+        if op == "appeals":
+            if m.role != "owner":
+                raise PermissionDenied
+            c.appeals_enabled = not c.appeals_enabled
+            changed(c, request.user, op, enabled=c.appeals_enabled)
+            return redirect("desk", pk, "settings")
+        if op == "role":
+            if m.role != "owner" or p.get("role") not in (
+                "organizer",
+                "reviewer",
+                "viewer",
+                "remove",
+            ):
+                raise PermissionDenied
+            target = get_object_or_404(Identity, subject=p["subject"])
+            if target.user_id == request.user.pk:
+                raise PermissionDenied
+            if p["role"] == "remove":
+                c.memberships.filter(user=target.user).delete()
+            else:
+                Membership.objects.update_or_create(
+                    contest=c, user=target.user, defaults={"role": p["role"]}
+                )
+            changed(c, request.user, op, subject=target.subject, role=p["role"])
+            return redirect("desk", pk, "settings")
+        editable(request, c)
+        if op == "classify":
+            if c.status == "active":
+                raise PermissionDenied
+            diff = []
+            for s in c.sources.all():
+                old_config = s.parser
+                k = p.get("kind" + str(s.pk), s.kind)
+                if p.get("preset") and c.host == "ar.wikipedia.org" and c.roots[0] == presets.ROOT:
+                    k, cfg = presets.arabic(s.title)
+                    if k in TRACKED:
+                        s.parser = cfg
+                if k not in KINDS:
+                    raise PermissionDenied
+                if k != s.kind or old_config != s.parser:
+                    diff.append([s.pk, s.kind, k])
+                    s.kind = k
+                    s.history.all().delete()
+                    s.last = None
+                    s.checked = None
+                    s.snapshot = []
+                    s.save()
+            if diff:
+                c.synced = None
+            changed(c, request.user, op, changes=diff)
+            dest = "sources"
+        elif op in ("paused", "archived", "draft", "queued", "active"):
+            if op in ("queued", "active") and (
+                not c.sources.filter(kind__in=TRACKED).exists()
+                or c.sources.filter(kind="pending").exists()
+                or c.clipped
+            ):
+                messages.error(request, t["classify"])
+                return redirect("desk", pk, "sources")
+            if op == "active" and (
+                not c.policys.exists()
+                or not c.synced
+                or c.quality.get("missing")
+                or c.quality.get("gaps")
+            ):
+                messages.error(request, t["validate"])
+                return redirect("desk", pk, "quality")
+            c.status = op
+            changed(c, request.user, op)
+        else:
+            raise PermissionDenied
+    return redirect("desk", pk, dest)
+
+
+@login_required
+def parser(request, pk, sid):
+    m = authorize(request, pk, EDIT)
+    c = m.contest
+    s = get_object_or_404(c.sources, pk=sid, kind__in=TRACKED)
+    form = localized(
+        request,
+        Parser(
+            request.POST if request.method == "POST" else None,
+            initial={**s.parser, "section": s.section},
+        ),
+    )
+    ctx = {"c": c, "section": "sources", "form": form, "source": s}
+    if form.is_valid():
+        cfg = form.cleaned_data
+        section = cfg.pop("section", "")
+        try:
+            rev = next(Wiki(c.host).read(s.pageid, rvlimit=1))
+            raw = rev["slots"]["main"]["content"]
+            rows = extract(raw, cfg, s.kind)
+            ctx.update(raw=raw[:50000], rows=rows[:100], total=len(rows), rid=rev["revid"])
+            if request.POST.get("save"):
+                with transaction.atomic():
+                    c = Contest.objects.select_for_update().get(pk=c.pk)
+                    editable(request, c)
+                    if c.status == "active":
+                        raise PermissionDenied
+                    s.parser = cfg
+                    s.section = section
+                    s.last = None
+                    s.snapshot = []
+                    s.checked = None
+                    s.history.all().delete()
+                    s.save()
+                    c.synced = None
+                    changed(c, request.user, "parser", source=s.pk, parser=cfg, section=section)
+                return redirect("desk", pk, "sources")
+        except (Unavailable, KeyError, ValueError, StopIteration):
+            messages.error(request, words(request)["retry"])
+    return render(request, "parser.html", ctx)
+
+
+@login_required
+def policy(request, pk):
+    m = authorize(request, pk, EDIT)
+    c = m.contest
+    sections = (
+        c.sources.filter(kind__in=TRACKED)
+        .exclude(section="")
+        .order_by("section")
+        .values_list("section", flat=True)
+        .distinct()
+    )
+    form = localized(
+        request, Rules(request.POST if request.method == "POST" else None, sections=sections)
+    )
+    ctx = {
+        "c": c,
+        "form": form,
+        "section": "rules",
+        "great": c.host == "ar.wikipedia.org" and c.roots[0] == presets.ROOT,
+    }
+    if request.GET.get("suggest"):
+        try:
+            ctx["proposals"] = suggest(c)
+        except (Unavailable, StopIteration, KeyError):
+            messages.error(request, words(request)["retry"])
+    if form.is_valid():
+        try:
+            cfg = form.config()
+        except ValueError:
+            form.add_error(None, words(request)["validate"])
+        else:
+            if request.POST.get("save"):
+                with transaction.atomic():
+                    c = Contest.objects.select_for_update().get(pk=pk)
+                    editable(request, c)
+                    if not form.cleaned_data["confirm"] or not form.cleaned_data["evidence"]:
+                        form.add_error(None, words(request)["confirm"])
+                    else:
+                        v = c.policys.count() + 1
+                        Policy.objects.create(
+                            contest=c,
+                            config=cfg,
+                            version=v,
+                            effective=c.start if v == 1 else now(),
+                            actor=request.user,
+                            evidence=form.cleaned_data["evidence"],
+                        )
+                        c.synced = None
+                        c.status = "draft"
+                        changed(c, request.user, "rules", version=v)
+                        return redirect("desk", pk, "quality")
+            else:
+                simulated = evaluate(
+                    c,
+                    c.synced or min(now(), c.end),
+                    [{"config": cfg, "version": 0, "effective": c.start}],
+                )
+                prior = dict(Person.objects.filter(contest=c).values_list("name", "episodes"))
+                ctx.update(
+                    simulated=True,
+                    changes=[
+                        (u, prior.get(u, 0), x["episodes"])
+                        for u, x in simulated["people"].items()
+                        if prior.get(u, 0) != x["episodes"]
+                    ],
+                    total=len(simulated["episodes"]),
+                )
+    return render(request, "rules.html", ctx)
+
+
+@login_required
+def desk(request, pk, section="overview"):
+    m = authorize(request, pk)
+    c = m.contest
+    ctx = {
+        "c": c,
+        "m": m,
+        "edit": m.role in EDIT,
+        "review": m.role != "viewer",
+        "section": section,
+        "policy": c.policys.last(),
+        "great": c.host == "ar.wikipedia.org" and c.roots[0] == presets.ROOT,
+    }
+    if section == "sources":
+        if m.role not in EDIT:
+            raise PermissionDenied
+        ctx.update(
+            sources=c.sources.order_by("title"), kinds=[(k, words(request)[k]) for k in KINDS]
+        )
+    elif section in ("people", "episode", "event", "reservation", "issue"):
+        rows = select(c, section, request.GET)
+        if request.GET.get("person"):
+            person = get_object_or_404(Person, contest=c, name=request.GET["person"])
+            ctx.update(person=person, decisions=c.decisions.filter(participant=person.name))
+        ctx.update(
+            pg=Paginator(rows, 30).get_page(request.GET.get("page")),
+            states=REVIEW[:-1],
+            tracked=c.sources.filter(kind__in=TRACKED),
+        )
+    elif section == "overview":
+        people = Person.objects.filter(contest=c)
+        ctx.update(
+            registered=people.filter(registered=True).count(),
+            active=people.aggregate(n=Sum("active"))["n"] or 0,
+            total=c.records.filter(category="reservation").count(),
+            episodes=c.records.filter(category="episode").count(),
+            confirmed=c.records.filter(category="episode", state="confirmed").count(),
+            pending=c.records.filter(category="issue", state="pending").count(),
+            latest=c.records.filter(category="event")
+            .select_related("contest")
+            .order_by("-at", "-id")[:8],
+            counts=c.records.filter(category="reservation").values("state").annotate(n=Count("pk")),
+        )
+    elif section == "settings":
+        if m.role not in EDIT:
+            raise PermissionDenied
+        ctx.update(audits=c.audits.order_by("-at")[:50])
+    elif section == "scores":
+        ctx.update(ranks=rankings(c))
+    elif section == "notices":
+        ctx.update(pg=Paginator(c.notices.order_by("-at"), 50).get_page(request.GET.get("page")))
+    elif section == "quality":
+        ctx.update(tracked=c.sources.filter(kind__in=TRACKED))
+    else:
+        raise Http404
+    return render(request, "desk.html", ctx)
+
+
+@login_required
+@require_POST
+def review(request, pk):
+    m = authorize(request, pk, (*EDIT, "reviewer"))
+    decide(
+        m.contest,
+        request.user,
+        request.POST.get("key"),
+        request.POST.get("action"),
+        request.POST.get("reason", ""),
+    )
+    return redirect(
+        "desk",
+        pk,
+        request.POST.get("section", "episode")
+        if request.POST.get("section") in ("episode", "issue", "reservation")
+        else "episode",
+    )
+
+
+@login_required
+def output(request, pk, section, fmt="json"):
+    m = authorize(request, pk, EDIT if section in ("config", "decisions") else (*EDIT, "reviewer"))
+    return report(request, m.contest, section, fmt)

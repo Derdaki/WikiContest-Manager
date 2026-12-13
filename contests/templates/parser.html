@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block main %}<h3><a href="{{ source.url }}">{{ source.title }}</a></h3><p>{{ t.hint }}</p>
+<form method="post">{% csrf_token %}<div class="grid">{{ form.as_div }}</div><button>{{ t.preview }}</button> <button name="save" value="1" class="primary">{{ t.save }}</button></form>
+{% if rid %}<h3>{{ t.preview }} · {{ total }} <a href="https://{{ c.host }}/w/index.php?oldid={{ rid }}">#{{ rid }}</a></h3>
+<div class="grid"><pre dir="auto">{{ raw }}</pre><div class="scroll">{% for r in rows %}<p><bdi>{{ r.user }}</bdi> · {{ r.article }} · {{ r.state }} {{ r.issue }}</p>{% empty %}{{ t.empty }}{% endfor %}</div></div>{% endif %}{% endblock %}
