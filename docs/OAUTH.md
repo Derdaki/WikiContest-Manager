@@ -1,10 +1,10 @@
-# Wikimedia OAuth registration
+# Wikimedia OAuth operation
 
-The public [application](https://wikicontest-manager.toolforge.org/) is available. Sign-in is disabled until the maintainer registers a consumer and provisions both credentials. No Wikimedia password, client secret or token belongs in chat, Git, a ticket, a URL or an email.
+The maintainer has registered the consumer for the [application](https://wikicontest-manager.toolforge.org/). Use the existing client. Sign-in requires both credentials and a successful profile exchange. No Wikimedia password, client secret or token belongs in chat, Git, a ticket, a URL or an email.
 
-## Form prepared for the maintainer
+## Registration settings
 
-Sign in to Meta with the account responsible for the application. Open [Propose an OAuth 2.0 consumer](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2). Follow the [Wikimedia authentication guide](https://www.mediawiki.org/wiki/Wikimedia_APIs/Authentication) and the [Toolforge OAuth guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/My_first_Django_OAuth_tool).
+Sign in to Meta with the account responsible for the application. Open [registered consumers](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/list) and select WikiContest Manager. Check the existing consumer against these settings. Follow the [Wikimedia authentication guide](https://www.mediawiki.org/wiki/Wikimedia_APIs/Authentication) and the [Toolforge OAuth guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/My_first_Django_OAuth_tool).
 
 | Field | Value |
 |---|---|
@@ -24,15 +24,20 @@ The maintainer must accept any applicable terms personally. Store both returned 
 
 ## Provision the approved client
 
-Use an interactive SSH terminal. Each create command prompts privately for its value. These are first-time instructions for this tool alone.
+For any exposed secret, use the existing consumer's management page on Meta to reset the key before deployment. Save the newly issued secret privately. Never test or deploy the previous value. Consumer registration, approval for other accounts and successful authentication are separate milestones.
+
+Use a private interactive SSH terminal. The [Toolforge environment variable commands](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Envvars) accept hidden input but can print the resulting values. Suppress command output and type each credential only at its own hidden prompt. Stop on any failure. For secret-only rotation, skip the ID step.
 
 ```sh
 ssh derdakiilias@login.toolforge.org
 become wikicontest-manager
 test "$(id -un)" = tools.wikicontest-manager || exit 1
 test "$HOME" = /data/project/wikicontest-manager || exit 1
-toolforge envvars create WCM_OAUTH_ID
-toolforge envvars create WCM_OAUTH_SECRET
+test -t 0 || exit 1
+printf '%s\n' 'Enter the client ID in the hidden prompt and press Enter'
+toolforge envvars create WCM_OAUTH_ID >/dev/null 2>&1 || exit 1
+printf '%s\n' 'Enter only the replacement secret in the hidden prompt and press Enter'
+toolforge envvars create WCM_OAUTH_SECRET >/dev/null 2>&1 || exit 1
 toolforge webservice python3.13 restart
 ```
 

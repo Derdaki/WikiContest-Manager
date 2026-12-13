@@ -6,7 +6,7 @@ An Arabic-first Django application for reviewing reservations across Wikipedia c
 
 **[Open WikiContest Manager](https://wikicontest-manager.toolforge.org/)** · [Database health](https://wikicontest-manager.toolforge.org/health/) · [Release status](PROJECT_STATUS.md)
 
-The public preview is deployed on Toolforge. Organizer sign-in awaits [Wikimedia OAuth registration](docs/OAUTH.md). The [Arabic Great Contest rules](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguish new articles from special development. The supplied importer creates an unmonitored draft with **no** policy. The comparison commands are simulations only.
+The public preview is deployed on Toolforge. The [Wikimedia OAuth consumer](docs/OAUTH.md) is registered and configured. The production sign-in button redirects to Meta. Each contest uses its own member roles. The [Arabic Great Contest rules](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguish new articles from special development. The supplied importer creates an unmonitored draft with **no** policy. The comparison commands are simulations only.
 
 ## Start locally
 

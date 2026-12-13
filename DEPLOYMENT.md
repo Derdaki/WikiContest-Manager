@@ -2,7 +2,7 @@
 
 [Production](https://wikicontest-manager.toolforge.org/) · [Health](https://wikicontest-manager.toolforge.org/health/) · [Dedicated account](https://toolsadmin.wikimedia.org/tools/id/wikicontest-manager) · Toolinfo 4110 · GPL-3.0-only
 
-The dedicated deployment uses Python 3.13, Django, WhiteNoise, MariaDB on ToolsDB and the Jobs Framework. The checkout is at /data/project/wikicontest-manager/www/python/src. [Wikimedia OAuth registration](docs/OAUTH.md) remains an external step. Public pages work without it. Keep credentials out of source and logs.
+The dedicated deployment uses Python 3.13, Django, WhiteNoise, MariaDB on ToolsDB and the Jobs Framework. The checkout is at /data/project/wikicontest-manager/www/python/src. The maintainer has registered the [Wikimedia OAuth consumer](docs/OAUTH.md). Public pages work without it. Keep credentials out of source and logs.
 
 ## Inspect before any change
 
@@ -37,8 +37,10 @@ git clone https://github.com/Derdaki/WikiContest-Manager.git www/python/src
 printf '[uwsgi]\ndisable-logging = true\nlog-5xx = false\n' > www/python/uwsgi.ini
 toolforge envvars create WCM_HOST wikicontest-manager.toolforge.org
 toolforge envvars create WCM_PRODUCTION 1
-toolforge envvars create WCM_SECRET
-toolforge envvars create WCM_BACKUP_KEY
+printf '%s\n' 'Enter the signing key at the hidden prompt'
+toolforge envvars create WCM_SECRET >/dev/null 2>&1 || exit 1
+printf '%s\n' 'Enter the independent backup key at the hidden prompt'
+toolforge envvars create WCM_BACKUP_KEY >/dev/null 2>&1 || exit 1
 ```
 
 Toolforge provides the database credentials. The database name is the dedicated ToolsDB user plus two underscores and wikicontest. The [ToolsDB guide](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Database) describes the account prefix. The database uses utf8mb4 and utf8mb4_bin. For a fresh account only, the following creates an empty database and refuses an existing name.

@@ -1,6 +1,6 @@
 """Anonymous HTTPS acceptance checks limited to the dedicated deployment."""
 
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 
@@ -33,15 +33,48 @@ def main():
         r = session.get(ORIGIN + path, timeout=20, allow_redirects=False)
         print(path, r.status_code)
         if path == "/login/":
+            verify(r.status_code == 302, "OAuth sign-in unavailable")
+            redirect = urlsplit(r.headers.get("Location", ""))
             verify(
-                r.status_code == 503
-                or (
-                    r.status_code == 302
-                    and r.headers["Location"].startswith(
-                        "https://meta.wikimedia.org/w/rest.php/oauth2/authorize?"
-                    )
+                (redirect.scheme, redirect.netloc, redirect.path)
+                == ("https", "meta.wikimedia.org", "/w/rest.php/oauth2/authorize"),
+                "authorization endpoint",
+            )
+            query = parse_qs(redirect.query)
+            verify(
+                query.get("response_type") == ["code"]
+                and query.get("redirect_uri") == [ORIGIN + "/oauth/callback/"]
+                and query.get("code_challenge_method") == ["S256"]
+                and all(query.get(field) for field in ("client_id", "state", "code_challenge"))
+                and not {"client_secret", "code_verifier", "access_token"}.intersection(query),
+                "OAuth parameters",
+            )
+            verify(
+                any(
+                    c.name == "sessionid"
+                    and c.secure
+                    and c.has_nonstandard_attr("HttpOnly")
+                    and c.get_nonstandard_attr("SameSite") == "Lax"
+                    for c in session.cookies
                 ),
-                path,
+                "OAuth cookie",
+            )
+            # Discard the test session without following the third-party redirect.
+            try:
+                denied = session.get(
+                    ORIGIN + "/oauth/callback/",
+                    params={"state": query["state"][0], "error": "access_denied"},
+                    timeout=20,
+                    allow_redirects=False,
+                )
+            except requests.RequestException:
+                raise RuntimeError("Callback request failed") from None
+            verify(denied.status_code == 400, "Authorization denial")
+            protected = session.get(ORIGIN + "/contests/", timeout=20, allow_redirects=False)
+            verify(
+                protected.status_code == 302
+                and protected.headers.get("Location", "").startswith("/login/"),
+                "Private route after denial",
             )
         elif path.startswith(("/contests/", "/c/", "/api/", "/export/")):
             loc = urlsplit(r.headers.get("Location", ""))
