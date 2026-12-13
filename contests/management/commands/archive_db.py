@@ -5,6 +5,7 @@ import io
 import json
 import os
 import re
+import secrets
 import tempfile
 from datetime import timedelta
 from pathlib import Path
@@ -38,8 +39,8 @@ def capture(cipher):
     return cipher.encrypt(stream.getvalue())
 
 
-def rehearse(archive, cipher):
-    """Load only into a newly allocated, private SQLite database."""
+def rehearse(archive, cipher, mariadb=False, retain=False):
+    """Load only into a new private DB. Only a new ToolsDB recovery may be kept."""
     try:
         data = cipher.decrypt(archive.read_bytes())
     except InvalidToken as exc:
@@ -52,7 +53,7 @@ def rehearse(archive, cipher):
         alias = "wcm_rehearsal"
         if alias in connections.databases:
             raise CommandError("Rehearsal database alias already exists")
-        connections.databases[alias] = {
+        config = {
             **connections.databases["default"],
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": str(Path(folder) / "drill.sqlite3"),
@@ -63,23 +64,52 @@ def rehearse(archive, cipher):
             "OPTIONS": {},
             "CONN_MAX_AGE": 0,
         }
+        scratch = None
+        if mariadb:
+            default = connections.databases["default"]
+            prefix = default["USER"]
+            if (
+                connection.vendor != "mysql"
+                or not re.fullmatch(r"s[0-9]+", prefix)
+                or default["NAME"] != prefix + "__wikicontest"
+            ):
+                raise CommandError("Use a dedicated ToolsDB runtime")
+            scratch = prefix + "__wcmrestore" + secrets.token_hex(8)
+            config = {**default, "NAME": scratch}
+            # CREATE must succeed exclusively before cleanup can ever run.
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"CREATE DATABASE `{scratch}` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"
+                )
+        connections.databases[alias] = config
+        verified = False
         try:
             call_command("migrate", database=alias, interactive=False, verbosity=0)
-            call_command("loaddata", str(fixture), database=alias, verbosity=0)
-            with connections[alias].cursor() as cursor:
-                cursor.execute("PRAGMA integrity_check")
-                if cursor.fetchone() != ("ok",):
-                    raise CommandError("Integrity failure")
-                cursor.execute("PRAGMA foreign_key_check")
-                if cursor.fetchone():
-                    raise CommandError("Foreign key failure")
+            if sum(expected.values()):
+                call_command("loaddata", str(fixture), database=alias, verbosity=0)
+            if mariadb:
+                connections[alias].check_constraints()
+            else:
+                with connections[alias].cursor() as cursor:
+                    cursor.execute("PRAGMA integrity_check")
+                    if cursor.fetchone() != ("ok",):
+                        raise CommandError("Integrity failure")
+                    cursor.execute("PRAGMA foreign_key_check")
+                    if cursor.fetchone():
+                        raise CommandError("Foreign key failure")
             if expected != counts(alias):
                 raise CommandError("Restore counts differ")
+            verified = True
         finally:
             connections[alias].close()
             del connections[alias]
             del connections.databases[alias]
-    return sum(expected.values())
+            if scratch and not (retain and verified):
+                with connection.cursor() as cursor:
+                    cursor.execute(f"DROP DATABASE `{scratch}`")
+    if scratch and retain:
+        return f"{sum(expected.values())} rows retained in {scratch}"
+    return f"{sum(expected.values())} rows"
 
 
 def prune(folder, days):
@@ -100,9 +130,13 @@ class Command(BaseCommand):
     def add_arguments(self, p):
         p.add_argument("--directory", type=Path, default=Path.home() / "private" / "backups")
         p.add_argument("--check", type=Path)
+        p.add_argument("--mariadb", action="store_true")
+        p.add_argument("--retain-recovery", action="store_true")
         p.add_argument("--keep-days", type=int, default=7)
 
     def handle(self, **o):
+        if (o["mariadb"] and not o["check"]) or (o["retain_recovery"] and not o["mariadb"]):
+            raise CommandError("MariaDB restore requires --check ARCHIVE --mariadb")
         if o["keep_days"] < 1:
             raise CommandError("Retention must be positive")
         try:
@@ -129,5 +163,6 @@ class Command(BaseCommand):
                 part.unlink(missing_ok=True)
             prune(folder, o["keep_days"])
         else:
-            total = rehearse(dest, cipher)
-        self.stdout.write(f"{dest.name} verified in isolated SQLite, {total} rows")
+            total = rehearse(dest, cipher, o["mariadb"], o["retain_recovery"])
+        engine = "MariaDB" if o["mariadb"] else "SQLite"
+        self.stdout.write(f"{dest.name} verified in isolated {engine}, {total}")

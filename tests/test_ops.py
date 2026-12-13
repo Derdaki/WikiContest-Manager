@@ -27,3 +27,14 @@ def test_corruption_refused(tmp_path):
     a.write_bytes(b"damaged")
     with pytest.raises(CommandError):
         rehearse(a, Fernet(Fernet.generate_key()))
+
+
+@pytest.mark.django_db
+def test_prevent_restore_to_existing_database(tmp_path):
+    from contests.management.commands.archive_db import capture
+
+    cipher = Fernet(Fernet.generate_key())
+    archive = tmp_path / "app.enc"
+    archive.write_bytes(capture(cipher))
+    with pytest.raises(CommandError, match="ToolsDB"):
+        rehearse(archive, cipher, mariadb=True)
