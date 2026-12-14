@@ -16,16 +16,36 @@ def scenarios(c, prefs):
     if selected:
         ret["configured"] = selected
     if c.simulation_only or not selected:
-        ret.update(combined={"global": 3}, separate={"new": 3, "development": 2})
+        ret.update(separate={"new": 3, "development": 2}, combined={"global": 3})
     return ret
+
+
+def snapshot(c, config):
+    return evaluate(c, c.synced, [{"version": 0, "config": config, "effective": c.start}])
+
+
+def apply_person(person, result):
+    for field, value in result["people"].get(person.name, {}).items():
+        setattr(person, field, value)
+    return person
+
+
+def project_reservations(records, result):
+    # Overlay the current interpretation only in memory, preserving original row keys.
+    index = {(r["user"], r["page"], r["article"]): r for r in result["reservations"]}
+    records = list(records)
+    for row in records:
+        data = index.get((row.participant, row.source_id_number, row.article))
+        if data:
+            row.data = data
+            row.state = data["state"]
+    return records
 
 
 def simulate(c, config):
     if not c.synced:
         return []
-    return evaluate(c, c.synced, [{"version": 0, "config": config, "effective": c.start}])[
-        "episodes"
-    ]
+    return snapshot(c, config)["episodes"]
 
 
 def pages(request, c, config):

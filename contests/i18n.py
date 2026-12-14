@@ -84,7 +84,26 @@ status|الحالة|Status|État
 date|التاريخ|Date|Date
 skip_example|استبعاد الصفوف المعلّمة صراحة بأنها أمثلة|Skip explicitly marked example rows|Ignorer les lignes marquées comme exemples
 accepted|قيمة التسجيل المقبول|Accepted registration marker|Valeur acceptée
-min_bytes|حجم الإنجاز بالبايت|Completion threshold in bytes|Seuil en octets
+min_bytes|الحد الأدنى للمقالة الجديدة بالبايت|New article threshold in bytes|Seuil d’un nouvel article en octets
+basis|طريقة احتساب الحجم|Size calculation|Calcul de la taille
+basis_total|حجم المقالة|Article size|Taille de l’article
+basis_nonbot|حجم المقالة باستثناء إضافات البوتات|Article size excluding bot additions|Taille hors ajouts automatisés
+basis_participant|صافي تغيّر الحجم بتعديلات المنشئ|Creator’s net byte changes|Variation nette due au créateur
+basis_help|يخص حد الحجم المقالات الجديدة فقط. للمسابقة الكبرى نعتمد ٤٠٠٠ بايت دون إضافات البوتات. يُعالج التطوير بعلامات الإنجاز الخاصة به.|The threshold is for new articles only. The Great Contest uses 4,000 bytes excluding bot additions. Development uses its own completion markers.|Seuls les nouveaux articles ont un seuil. Le Grand concours exige 4 000 octets hors ajouts automatisés. Les améliorations ont leurs propres marqueurs.
+bot_unverified|تعذّر تحديد حجم إضافات البوتات|Bot-adjusted size needs review|Taille hors robots à vérifier
+bot_growth|دون الحد بعد استبعاد إضافات البوتات|Below threshold excluding bot additions|Sous le seuil hors ajouts automatisés
+net_below|صافي التعديلات دون الحد|Net byte changes below threshold|Variation nette sous le seuil
+slot_version|إصدار الحساب|Counting version|Version du calcul
+unfinished|حجوزات غير مكتملة|Active unfinished reservations|Réservations en cours
+uncertain_slots|حجوزات غير مؤكدة|Uncertain reservations|Réservations incertaines
+available_slots|أماكن متاحة|Available slots|Places disponibles
+historical_cases|فترات التجاوز المحتملة في السجل|Historical potential violations|Dépassements historiques possibles
+range_hint|يعكس النطاق الحجوزات غير المؤكدة. الأعداد تخص لقطة التحليل فقط. راجع الأدلة قبل الحجز.|Ranges reflect uncertain reservations. Counts apply at the analysis cutoff. Review the evidence before reserving.|Les intervalles reflètent les incertitudes à la date d’analyse. Vérifiez les preuves avant de réserver.
+uncertain_end|انتهت الأدلة الكافية في هذا الوقت. لا يعني ذلك انتهاء التجاوز.|Evidence became uncertain here. The end of the excess is unverified.|Les preuves deviennent incertaines. La fin du dépassement reste à vérifier.
+eligible_bytes|الحجم المحتسب|Eligible size|Taille admissible
+net_bytes|صافي تعديلات المنشئ|Creator net change|Variation nette du créateur
+bytes_hint|يعرض صافي التغيّر في الحجم بتعديلات المنشئ. لا يثبت مقدار النص المتبقي ولا يمنح نقاطًا.|Net change sums the creator’s signed byte differences. It cannot establish retained authorship or award points.|La variation nette cumule les écarts des modifications du créateur. Elle ne prouve pas le texte conservé et n’attribue aucun point.
+old_snapshot|تعرض السجلات الأصلية لقطة سابقة. راجع الحساب المحدّث في ملف المشارك.|Original records use a previous snapshot. See the updated calculation in the participant profile.|Les données d’origine sont historiques. Consultez le calcul actualisé dans le profil.
 open_slots|تجاهل الخانات الشاغرة وعلامات الاستفهام|Skip vacant and question-mark slots|Ignorer les places libres et les points d’interrogation
 blank|حالة الخانة الفارغة|Blank status means|État vide
 combined|الحد الإجمالي لكل الصفحات|Combined limit across all pages|Limite globale

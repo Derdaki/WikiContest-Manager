@@ -200,5 +200,5 @@ def classify(c, s, body):
         k, parser, why = infer(s.title, body)
     prefs = getattr(getattr(c, "analysis", None), "preferences", {})
     if k == "new" and not parser.get("min_bytes") and prefs.get("min_bytes"):
-        parser = dict(parser, min_bytes=prefs["min_bytes"])
+        parser = dict(parser, min_bytes=prefs["min_bytes"], basis=prefs.get("basis", "total"))
     return k, dict(parser), {"why": why, **preview(body, parser, k)}

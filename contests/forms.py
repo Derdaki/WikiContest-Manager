@@ -60,7 +60,11 @@ class Setup(forms.Form):
         return d
 
 
+BASIS = ("total", "nonbot", "participant")
+
+
 class Parser(forms.Form):
+    basis = forms.ChoiceField(choices=[(k, k) for k in BASIS], initial="total", required=False)
     mode = forms.ChoiceField(
         choices=[("template", "Template"), ("table", "Table"), ("list", "List")]
     )

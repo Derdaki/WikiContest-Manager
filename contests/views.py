@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Count, Sum
+from django.forms import HiddenInput
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import now
@@ -19,7 +20,7 @@ from .access import authorize, independent, names
 from .analysis import LIVE, next_update, request_work
 from .analysis import counts as work_counts
 from .detection import EXCLUDED
-from .forms import KINDS, Parser, Rules, Setup
+from .forms import BASIS, KINDS, Parser, Rules, Setup
 from .i18n import words
 from .models import Analysis, Contest, Identity, Membership, Person, Policy, Source
 from .parsing import extract
@@ -266,10 +267,19 @@ def parser(request, pk, sid):
             initial={**s.parser, "section": s.section},
         ),
     )
+    form.fields["basis"].choices = [(k, words(request)["basis_" + k]) for k in BASIS]
+    if c.simulation_only and s.kind == "new":
+        form.initial.update(min_bytes=4000, basis="nonbot")
+        form.fields["basis"].disabled = form.fields["min_bytes"].disabled = True
+    if s.kind != "new":
+        form.fields["basis"].widget = form.fields["min_bytes"].widget = HiddenInput()
     ctx = {"c": c, "section": "sources", "form": form, "source": s}
     if form.is_valid():
         cfg = form.cleaned_data
         section = cfg.pop("section", "")
+        if s.kind != "new":
+            cfg.pop("basis", None)
+            cfg.pop("min_bytes", None)
         try:
             rev = next(Wiki(c.host).read(s.pageid, rvlimit=1))
             raw = rev["slots"]["main"]["content"]
@@ -444,6 +454,20 @@ def desk(request, pk, section="overview"):
         mode = request.GET.get("scenario")
         ctx["sim_mode"] = mode if mode in ctx["variants"] else next(iter(ctx["variants"]))
         limits = ctx["variants"][ctx["sim_mode"]]
+    projection = None
+    if private and section in ("overview", "people", "profile", "reservation"):
+        projection = insights.snapshot(c, limits)
+        if section == "overview":
+            states = Counter(r["state"] for r in projection["reservations"])
+            waiting = sum(
+                r["state"] == "pending" and r.get("reason") in ("unchecked", "stale_evidence")
+                for r in projection["reservations"]
+            )
+            c.quality.update(
+                unverified=states["pending"],
+                awaiting_checks=waiting,
+                human_review=states["pending"] - waiting,
+            )
     if section in ("overview", "quality"):
         ctx["uncertain"] = c.sources.filter(kind="pending").order_by("title")[:4]
     if section == "sources":
@@ -465,14 +489,16 @@ def desk(request, pk, section="overview"):
         person = get_object_or_404(Person, contest=c, name=request.GET.get("person", ""))
         items = c.records.select_related("contest").filter(participant=person.name)
         if private:
-            ctx["private_cases"] = [
-                e for e in insights.simulate(c, limits) if e["user"] == person.name
-            ]
-            person.episodes = len(ctx["private_cases"])
+            insights.apply_person(person, projection)
+            ctx["private_cases"] = [e for e in projection["episodes"] if e["user"] == person.name]
+            ctx["private_history"] = [e for e in projection["events"] if e["user"] == person.name]
+        profile_rows = items.filter(category="reservation").order_by("state", "article")
+        if projection:
+            profile_rows = insights.project_reservations(profile_rows, projection)
         ctx.update(
             person=person,
             decisions=c.decisions.filter(participant=person.name),
-            profile_rows=items.filter(category="reservation").order_by("state", "article"),
+            profile_rows=profile_rows,
             profile_cases=items.filter(category="episode").order_by("-at"),
             profile_history=items.filter(category="event").order_by("at", "pk"),
         )
@@ -485,14 +511,7 @@ def desk(request, pk, section="overview"):
                 ctx.update(
                     scenario=scenario, **insights.pages(request, c, ctx["variants"][scenario])
                 )
-        rows = select(c, section, request.GET)
-        if private and section == "people":
-            occurrences = Counter(e["user"] for e in insights.simulate(c, limits))
-            rows = list(rows)
-            for person in rows:
-                person.episodes = occurrences[person.name]
-            if request.GET.get("sort") == "-episodes":
-                rows.sort(key=lambda p: -p.episodes)
+        rows = select(c, section, request.GET, projection)
         if request.GET.get("person"):
             person = get_object_or_404(Person, contest=c, name=request.GET["person"])
             ctx.update(person=person, decisions=c.decisions.filter(participant=person.name))
@@ -515,6 +534,12 @@ def desk(request, pk, section="overview"):
             .order_by("-at", "-id")[:8],
             counts=c.records.filter(category="reservation").values("state").annotate(n=Count("pk")),
         )
+        if projection:
+            ctx.update(
+                active=sum(p["active"] for p in projection["people"].values()),
+                episodes=len(projection["episodes"]),
+                counts=[{"state": k, "n": n} for k, n in states.items()],
+            )
     elif section == "settings":
         if m.role not in EDIT:
             raise PermissionDenied
@@ -559,7 +584,7 @@ def review(request, pk):
 @login_required
 def output(request, pk, section, fmt="json"):
     restricted = section in ("config", "decisions") or (
-        section == "episode" and request.GET.get("scenario")
+        section in ("episode", "people", "reservation") and request.GET.get("scenario")
     )
     m = authorize(request, pk, EDIT if restricted else (*EDIT, "reviewer"))
     return report(request, m.contest, section, fmt)

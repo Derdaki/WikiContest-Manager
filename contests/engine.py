@@ -5,6 +5,7 @@ from datetime import timedelta
 from heapq import heappop, heappush
 from itertools import count
 
+from .completion import Ledger, available, resolve
 from .wiki import iso, stamp
 
 
@@ -71,20 +72,23 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
         if at <= end:
             heappush(heap, (max(start, at), next(serial), kind, data))
 
+    criteria = defaultdict(set)
     for change in changes:
         schedule(change["at"], "revision", change)
+        if change["kind"] == "new" and change.get("min_bytes"):
+            for row in change["delta"]["put"]:
+                criteria[row["article"]].add((change["min_bytes"], change.get("basis", "total")))
     for version in policies:
         schedule(version["effective"], "policy", version)
     for title, f in facts.items():
         if f.get("through"):
             schedule(stamp(f["through"]) + timedelta(seconds=1), "stale", title)
-        for point in f.get("points", []):
-            schedule(stamp(point["at"]), "size", (title, point))
+        for point in sorted(f.get("points", []), key=lambda p: (p["at"], p["rid"])):
+            if not f.get("through") or point["at"] <= f["through"]:
+                schedule(stamp(point["at"]), "size", (title, point))
     rows = {}
     by_user = defaultdict(set)
-    sizes = {}
-    made = {}
-    best = {}
+    ledgers = {title: Ledger(options) for title, options in criteria.items()}
     events = []
     episodes = []
     opened = {}
@@ -106,62 +110,14 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
     def state(r, at):
         status = r["state"]
         title = r["article"]
-        if status == "pending" and r.get("min_bytes"):
-            f = facts.get(title, {})
-            point = sizes.get(title)
-            r.pop("reason", None)
-            r.pop("prior_rid", None)
-            if not f:
-                r["reason"] = "unchecked"
-                return "pending"
-            for reason in ("invalid", "gap", "redirect", "prior_rid"):
-                if f.get(reason):
-                    if reason == "prior_rid":
-                        r["prior_rid"] = f[reason]
-                    r["reason"] = reason
-                    return "pending"
-            qualifying = best.get((title, r["user"]))
-            creator = made.get(title)
-            if creator and creator["actor"] == r["user"]:
-                if r.get("actor_id") and (
-                    r["actor_id"] != creator.get("actor_id")
-                    or r.get("creation_rid") != creator["rid"]
-                ):
-                    r["reason"] = "creator_mismatch"
-                    return "pending"
-                if qualifying and qualifying["size"] >= r["min_bytes"]:
-                    if creator.get("actor_id") != qualifying.get("actor_id"):
-                        r["reason"] = "creator_mismatch"
-                        return "pending"
-                    r.setdefault("completion_rid", qualifying["rid"])
-                    r.setdefault("completion_at", qualifying["at"])
-                    r.setdefault("completion_size", qualifying["size"])
-                    if stamp(r["completion_at"]) < r["created"]:
-                        r["reason"] = "before_assignment"
-                    return "completed"
-            if f.get("through") and iso(at) > f["through"]:
-                r["reason"] = "stale_evidence"
-                return "pending"
-            if f.get("vacant"):
-                status = "active"
-                r["reason"] = "awaiting_creation"
-            elif f.get("missing") or f.get("vacant") is False:
-                r["reason"] = "title_history"
-                return "pending"
-            elif not point and f.get("points") and f["points"][0]["parent"] == 0:
-                status = "active"
-            elif not creator:
-                r["reason"] = "no_creation"
-                return "pending"
-            elif creator["actor"] != r["user"]:
-                r["reason"] = "creator_mismatch"
-                return "pending"
-            elif point and point["size"] >= r["min_bytes"]:
-                r["reason"] = "other_growth"
-                return "pending"
-            else:
-                status = "active"
-                r["reason"] = "below_threshold"
+        if (
+            r["kind"] == "new"
+            and r["min_bytes"]
+            and (
+                status in ("pending", "completed") or status == "active" and r.get("verify_active")
+            )
+        ):
+            status = resolve(r, at, facts.get(title), ledgers[title])
         if status == "active" and duration(r) and r["created"] + timedelta(hours=duration(r)) <= at:
             return "expired"
         return status
@@ -169,20 +125,45 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
     def counted(s):
         return s == "active" or s == "expired" and not config.get("release", False)
 
-    def group(user):
+    def group(user, uncertain=False, scope=None):
         out = {}
         for k in sorted(by_user[user]):
             r = rows[k]
-            if not counted(r["current"]):
+            if scope and scope not in (r["kind"], "section:" + r["section"]):
+                continue
+            if not (
+                r["current"] in ("pending", "ambiguous", "invalid")
+                if uncertain
+                else counted(r["current"])
+            ):
                 continue
             ident = aliases.get(r["article"], r["article"])
             if ident in out:
                 duplicates.add((user, ident))
             out.setdefault(ident, r)
+        if uncertain:
+            for problems in current_issues.values():
+                for problem in problems:
+                    if (
+                        problem.get("user") != user
+                        or not problem.get("article")
+                        or problem.get("issue") != "unknown status"
+                    ):
+                        continue
+                    if scope and scope not in (
+                        problem.get("kind"),
+                        "section:" + problem.get("section", ""),
+                    ):
+                        continue
+                    out.setdefault(aliases.get(problem["article"], problem["article"]), problem)
+            for row in group(user, scope=scope):
+                out.pop(aliases.get(row["article"], row["article"]), None)
         return list(out.values())
 
-    def close(k, at, trigger):
+    def close(k, at, trigger, uncertain=False):
         e = opened.pop(k)
+        if uncertain:
+            e["uncertain_end"] = True
         e.update(
             end=iso(at), closing=trigger, duration=int((at - stamp(e["start"])).total_seconds())
         )
@@ -200,6 +181,9 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 "signed": r.get("signed", ""),
                 "completion_rid": r.get("completion_rid"),
                 "completion_size": r.get("completion_size"),
+                "eligible_bytes": r.get("eligible_bytes"),
+                "participant_net": r.get("participant_net"),
+                "reason": r.get("reason"),
                 "version": version,
             }
         )
@@ -226,14 +210,11 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                             schedule(exp, "expiry", k)
             elif kind == "size":
                 title, point = item
-                sizes[title] = point
-                if point["parent"] == 0:
-                    made[title] = point
-                pair = (title, point["actor"])
-                if pair not in best or best[pair]["size"] < point["size"]:
-                    best[pair] = point
+                if title not in ledgers:
+                    continue
+                ledgers[title].advance(point)
                 for r in rows.values():
-                    if r["article"] == title:
+                    if r["article"] == title and r["kind"] == "new":
                         affected.add(r["user"])
                         triggers[r["user"]].append(point["rid"])
             elif kind == "stale":
@@ -249,8 +230,20 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 if ch.get("gap"):
                     gaps.append((page, rid, ch["gap"]))
                 current_issues[page] = [
-                    dict(r, page=page, rid=rid, at=iso(at)) for r in d.get("issues", [])
+                    dict(
+                        r,
+                        page=page,
+                        rid=rid,
+                        at=iso(at),
+                        kind=ch["kind"],
+                        section=ch.get("section", ""),
+                    )
+                    for r in d.get("issues", [])
                 ]
+                for problem in current_issues[page]:
+                    if problem.get("issue") == "unknown status" and problem.get("user"):
+                        affected.add(problem["user"])
+                        by_user.setdefault(problem["user"], set())
                 for problem in d.get("issues", []):
                     historical_issues.setdefault(
                         (page, problem["issue"], problem.get("row")),
@@ -283,7 +276,9 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                     affected.add(u)
                     triggers[u].append(rid)
                     created = (
-                        old["created"] if old and old["current"] in ("active", "pending") else at
+                        old["created"]
+                        if old and old["current"] in ("active", "pending", "completed", "expired")
+                        else at
                     )
                     r = rows[k] = dict(
                         rec,
@@ -292,7 +287,9 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                         created=created,
                         kind=ch["kind"],
                         section=ch.get("section", ""),
-                        min_bytes=ch.get("min_bytes", 0),
+                        min_bytes=ch.get("min_bytes", 0) if ch["kind"] == "new" else 0,
+                        basis=ch.get("basis", "total"),
+                        verify_active="basis" in ch,
                     )
                     by_user[u].add(k)
                     r["current"] = state(r, at)
@@ -312,7 +309,14 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 if new != r["current"]:
                     directions[u].add("+" if counted(new) else "-")
                     r["current"] = new
-                    log(r, at, new, (triggers[u] or [r["rid"]])[-1])
+                    log(
+                        r,
+                        at,
+                        new,
+                        r.get("completion_rid")
+                        if new == "completed" and r.get("completion_rid")
+                        else (triggers[u] or [r["rid"]])[-1],
+                    )
             active = group(u)
             n = len(active)
             peak[u] = max(peak[u], n)
@@ -323,6 +327,8 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 aggregate[rr["kind"]] += 1
                 aggregate["section:" + rr["section"]] += 1
             aggregate["global"] = n
+            for task in ("new", "development"):
+                aggregate[task] = len(group(u, scope=task))
             previous_scopes[u] = aggregate
             limits = {scope: config.get(scope, 0) for scope in ("global", "new", "development")}
             limits.update({"section:" + k: v for k, v in config.get("sections", {}).items()})
@@ -332,9 +338,7 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
             for scope, cap in limits.items():
                 if not cap:
                     continue
-                relevant = [
-                    r for r in active if scope in ("global", r["kind"], "section:" + r["section"])
-                ]
+                relevant = active if scope == "global" else group(u, scope=scope)
                 num = len(relevant)
                 idx = (u, scope)
                 if len(directions[u]) > 1 and len(set(triggers[u])) > 1 and num <= cap:
@@ -349,7 +353,14 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                     )
                 if num <= cap:
                     if idx in opened:
-                        close(idx, at, triggers[u])
+                        unknown = group(u, True, None if scope == "global" else scope)
+                        involved = set(opened[idx]["articles"])
+                        close(
+                            idx,
+                            at,
+                            triggers[u],
+                            num + sum(r["article"] in involved for r in unknown) > cap,
+                        )
                     continue
                 if idx not in opened:
                     e = {
@@ -417,6 +428,9 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                         outcome=change["action"],
                         outcome_at=change["at"],
                         outcome_rid=change.get("completion_rid") or change["rid"],
+                        completion_size=change.get("completion_size"),
+                        eligible_bytes=change.get("eligible_bytes"),
+                        participant_net=change.get("participant_net"),
                     )
                     break
     reservations = []
@@ -430,7 +444,25 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
             counts[s] += 1
             reservations.append(dict(r, created=iso(r["created"]), state=s))
         for kind in ("new", "development"):
-            counts[kind] = sum(r["kind"] == kind for r in active)
+            counts[kind] = len(group(u, scope=kind))
+            counts["uncertain_" + kind] = len(group(u, True, kind))
+            counts["completed_" + kind] = len(
+                {
+                    aliases.get(rows[k]["article"], rows[k]["article"])
+                    for k in by_user[u]
+                    if rows[k]["kind"] == kind and rows[k]["current"] == "completed"
+                }
+            )
+        counts["unfinished"] = len(active)
+        counts["uncertain"] = len(group(u, True))
+        counts["completed"] = len(
+            {
+                (rows[k]["kind"], aliases.get(rows[k]["article"], rows[k]["article"]))
+                for k in by_user[u]
+                if rows[k]["current"] == "completed"
+            }
+        )
+        counts["slots"] = available(counts, config)
         people[u] = {
             "active": len(active),
             "peak": peak[u],

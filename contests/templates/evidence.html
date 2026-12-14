@@ -3,12 +3,13 @@
 <div class="metrics"><span>{{ t.before }} <b>{{ e.before|default_if_none:"…" }}</b></span><span>{{ t.peak }} <b>{{ e.peak }}</b></span><span>{{ t.excess }} <b>{{ e.excess }}</b></span></div>
 <p>{{ t.rules }} · {{ e.scope|label:t }} ≤ {{ e.limit }} · {% if e.version %}{{ t.version }} {{ e.version }}{% else %}{{ t.simulation }}{% endif %} · {{ status|default:"pending"|label:t }}</p>
 <p>{{ t.start }} <bdi>{{ e.start }}</bdi> · {{ t.end }} <bdi>{{ e.end|default:t.open }}</bdi> · {{ t.duration }} <bdi>{{ e.observed_seconds|elapsed }}</bdi></p>
+{% if e.uncertain_end %}<p class="alert">{{ t.uncertain_end }}</p>{% endif %}
 {% if not demo %}<p>{{ t.confidence }} · {{ c.coverage|label:t }} · <a href="/c/{{ c.pk }}/profile/?person={{ e.user|urlencode }}{% if scenario %}&amp;scenario={{ scenario }}{% endif %}">{{ t.profile }}</a></p>{% endif %}
 {% for item in e.items %}<div class="entry"><b>{{ item.kind|label:t }}</b> · <bdi>{{ item.article }}</bdi> <small>{{ item.section }}</small>
 {% if not demo %}<div class="line"><a href="https://{{ c.host }}/?curid={{ item.page }}">{{ t.source }} #{{ item.page }}</a>
 <a href="https://{{ c.host }}/w/index.php?oldid={{ item.rid }}">#{{ item.rid }}</a>
 <a href="https://{{ c.host }}/w/index.php?diff={{ item.rid }}&amp;oldid=prev">{{ t.diff }}</a>
-{% if item.outcome_rid %}<a href="https://{{ c.host }}/w/index.php?oldid={{ item.outcome_rid }}">{{ item.outcome|label:t }} · {{ item.outcome_at }}</a>{% endif %}</div>{% endif %}</div>
+{% if item.outcome_rid %}<a href="https://{{ c.host }}/w/index.php?oldid={{ item.outcome_rid }}">{{ item.outcome|label:t }} · {{ item.outcome_at }}</a>{% if item.completion_size %}{% include 'bytes.html' with fact=item %}{% endif %}{% endif %}</div>{% endif %}</div>
 {% empty %}{{ e.articles|join:" · " }}{% endfor %}
 {% include 'timeline.html' with timeline=e.timeline %}
 </details>

@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 from . import presets
 from .access import authorize, independent, names
 from .analysis import LIVE, counts, request_work
-from .forms import KINDS, Parser, Setup
+from .forms import BASIS, KINDS, Parser, Setup
 from .i18n import words
 from .models import Analysis, Contest, Membership, SavedSetup
 from .sync import TRACKED
@@ -28,6 +28,7 @@ EDIT = ("owner", "organizer")
 
 
 class Quick(forms.Form):
+    basis = forms.ChoiceField(choices=[(k, k) for k in BASIS], initial="total", required=False)
     homepage = forms.URLField(max_length=1600, assume_scheme="https")
     combined = forms.IntegerField(required=False, min_value=0, max_value=1000)
     new = forms.IntegerField(required=False, min_value=0, max_value=1000)
@@ -122,11 +123,21 @@ def validate(data):
         raise ValueError
     d = f.cleaned_data
     prefs = data.get("preferences", {})
-    if not isinstance(prefs, dict) or set(prefs) - {"global", "new", "development", "min_bytes"}:
+    if not isinstance(prefs, dict) or set(prefs) - {
+        "global",
+        "new",
+        "development",
+        "min_bytes",
+        "basis",
+    }:
         raise ValueError
-    if any(
-        type(v) != int or not 0 <= v <= (1000000 if k == "min_bytes" else 1000)
-        for k, v in prefs.items()
+    if (
+        any(
+            type(v) != int or not 0 <= v <= (1000000 if k == "min_bytes" else 1000)
+            for k, v in prefs.items()
+            if k != "basis"
+        )
+        or prefs.get("basis", "total") not in BASIS
     ):
         raise ValueError
     sources = data.get("sources", [])
@@ -193,6 +204,7 @@ def quick(request):
     )
     for k, field in form.fields.items():
         field.label = t["rules_url" if k == "rules" else k]
+    form.fields["basis"].choices = [(k, t["basis_" + k]) for k in BASIS]
     if request.method == "POST":
         data = None
         try:
@@ -211,6 +223,8 @@ def quick(request):
                     for k in ("combined", "new", "development", "min_bytes")
                     if d[k]
                 }
+                if d.get("min_bytes"):
+                    prefs["basis"] = d.get("basis") or "total"
                 data = {k: str(d[k]) for k in ("name", "start", "end", "homepage", "rules")}
                 data.update(
                     schema=2,

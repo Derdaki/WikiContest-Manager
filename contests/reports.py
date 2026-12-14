@@ -23,11 +23,13 @@ def safe(value):
     )
 
 
-def select(c, section, params):
+def select(c, section, params, snapshot=None):
+    from .insights import apply_person, project_reservations
+
     q = params.get("q", "")[:120]
     if section == "people":
         rows = Person.objects.filter(contest=c, name__icontains=q)
-        if params.get("min", "").isdecimal():
+        if snapshot is None and params.get("min", "").isdecimal():
             rows = rows.filter(active__gte=int(params["min"][:5]))
         review = c.records.filter(category="episode", participant=OuterRef("name")).order_by(
             "-at", "-pk"
@@ -36,6 +38,15 @@ def select(c, section, params):
         if params.get("review"):
             rows = rows.filter(last_review=params["review"])
         order = params.get("sort", "-active")
+        if snapshot is not None:
+            rows = [apply_person(p, snapshot) for p in rows.order_by("id")]
+            if params.get("min", "").isdecimal():
+                rows = [p for p in rows if p.active >= int(params["min"][:5])]
+            if order not in ("name", "-active", "-peak", "-episodes", "last_review"):
+                order = "name"
+            return sorted(
+                rows, key=lambda p: getattr(p, order.lstrip("-")), reverse=order.startswith("-")
+            )
         return rows.order_by(
             order if order in ["name", "-active", "-episodes", "-peak", "last_review"] else "name",
             "id",
@@ -47,7 +58,7 @@ def select(c, section, params):
         rows = rows.filter(Q(participant__icontains=q) | Q(article__icontains=q))
     if params.get("person"):
         rows = rows.filter(participant=normalize(params["person"]))
-    if params.get("state"):
+    if params.get("state") and snapshot is None:
         rows = rows.filter(state=params["state"])
     if params.get("kind"):
         rows = rows.filter(data__kind=params["kind"])
@@ -62,6 +73,16 @@ def select(c, section, params):
             except ValueError:
                 raise Http404
     sort = params.get("sort")
+    if snapshot is not None and section == "reservation":
+        rows = project_reservations(
+            rows.order_by(sort if sort in ("participant", "article", "at", "-at") else "-at", "id"),
+            snapshot,
+        )
+        if params.get("state"):
+            rows = [r for r in rows if r.state == params["state"]]
+        if sort == "state":
+            rows.sort(key=lambda r: r.state)
+        return rows
     return rows.order_by(
         sort if sort in ("participant", "article", "at", "-at", "state") else "-at", "id"
     )
@@ -75,8 +96,8 @@ def report(request, c, section, fmt):
         "configuration": c.config_version,
         "rules": list(c.policys.values("version", "effective", "config", "evidence")),
     }
-    if section == "episode" and request.GET.get("scenario"):
-        from .insights import filtered, scenarios, simulate
+    if section in ("episode", "people", "reservation") and request.GET.get("scenario"):
+        from .insights import filtered, scenarios, snapshot
 
         mode = request.GET["scenario"]
         variants = scenarios(c, getattr(getattr(c, "analysis", None), "preferences", {}))
@@ -89,7 +110,28 @@ def report(request, c, section, fmt):
             as_of=iso(c.synced),
             review_required=True,
         )
-        rows = filtered(request, simulate(c, variants[mode]))
+        result = snapshot(c, variants[mode])
+        if section == "episode":
+            rows = filtered(request, result["episodes"])
+        else:
+            keys = (
+                ("name", "active", "peak", "episodes", "registered", "counts")
+                if section == "people"
+                else (
+                    "at",
+                    "state",
+                    "participant",
+                    "article",
+                    "rid",
+                    "source_id_number",
+                    "key",
+                    "data",
+                )
+            )
+            rows = [
+                {k: getattr(row, k) for k in keys}
+                for row in select(c, section, request.GET, result)
+            ]
     elif section == "quality":
         rows = [dict(c.quality, status=c.status, synced=c.synced)]
     elif section == "scores":

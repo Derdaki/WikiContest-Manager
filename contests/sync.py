@@ -8,6 +8,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.timezone import now
 
+from . import bot_flags
+from .completion import criterion
 from .engine import delta, replay
 from .facts import sizes
 from .models import Article, Contest, Notice, Person, Record, Revision, Run, Source
@@ -139,6 +141,7 @@ def inputs(c):
         .order_by("at", "rid")
     ):
         s = rev.source
+        threshold, basis = criterion(c, s)
         result.append(
             {
                 "at": rev.at,
@@ -146,7 +149,8 @@ def inputs(c):
                 "page": s.pageid,
                 "kind": s.kind,
                 "section": s.section,
-                "min_bytes": s.parser.get("min_bytes", 0),
+                "min_bytes": threshold,
+                "basis": basis,
                 "gap": rev.gap,
                 "delta": rev.delta,
             }
@@ -157,6 +161,7 @@ def inputs(c):
 def evaluate(c, end, policies=None):
     changes = [ch for ch in inputs(c) if ch["at"] <= end]
     facts = {x.title: x.facts for x in c.articles.all()}
+    bot_flags.enrich(c, facts)
     aliases = {a: f["pageid"] for a, f in facts.items() if f.get("pageid")}
     if policies is None:
         policies = list(c.policys.values("version", "config", "effective"))
@@ -267,6 +272,7 @@ def materialize(c, result, until):
     if c.sources.filter(kind="rules", issue__gt="").exists():
         count += 1
     c.quality = {
+        "slot_version": 2,
         "discovered": c.sources.count(),
         "approved": approved.count(),
         "processed": processed,
@@ -341,8 +347,13 @@ def run(c, w=None, fact_budget=0, refresh=False):
             ):
                 raise Busy()
         if fact_budget:
-            titles = {
-                r["article"] for ch in inputs(c) for r in ch["delta"]["put"] if ch["min_bytes"]
+            changes = inputs(c)
+            titles = {r["article"] for ch in changes for r in ch["delta"]["put"] if ch["min_bytes"]}
+            exclude_bots = {
+                r["article"]
+                for ch in changes
+                if ch["basis"] == "nonbot"
+                for r in ch["delta"]["put"]
             }
             cache = {a.title: a for a in c.articles.all()}
             order = sorted(
@@ -354,6 +365,10 @@ def run(c, w=None, fact_budget=0, refresh=False):
                 ):
                     raise Busy()
                 facts = sizes(w, t, c.start, until)
+                if t in exclude_bots:
+                    bot_flags.lookup(
+                        w, facts, c.start, until, cache[t].facts if t in cache else None
+                    )
                 Article.objects.update_or_create(
                     contest=c,
                     key=key(t),

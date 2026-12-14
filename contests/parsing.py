@@ -259,6 +259,8 @@ ADAPTERS = {"template": templates, "table": tables, "list": lists}
 
 
 def extract(text, cfg, kind):
+    if kind != "new" and cfg.get("min_bytes"):
+        cfg = dict(cfg, min_bytes=0)
     if len(text) > 2500000:
         raise ValueError("Oversized page")
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)

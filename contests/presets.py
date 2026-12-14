@@ -8,6 +8,7 @@ NEW = {
     "user": "المستخدم",
     "open_slots": True,
     "min_bytes": 4000,
+    "basis": "nonbot",
 }
 DEVELOPMENT = {
     "mode": "table",

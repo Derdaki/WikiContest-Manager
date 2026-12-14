@@ -9,6 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.timezone import now
 
+from . import bot_flags
 from .detection import classify, preliminary
 from .facts import sizes
 from .models import Analysis, Article, Contest, Run
@@ -307,9 +308,16 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
                 checkpoint("history")
             checkpoint("articles")
         if a.phase == "articles":
+            changes = inputs(c)
+            exclude_bots = {
+                r["article"]
+                for ch in changes
+                if ch["basis"] == "nonbot" and ch["min_bytes"] and ch["at"] <= a.target
+                for r in ch["delta"]["put"]
+            }
             titles = {
                 r["article"]
-                for ch in inputs(c)
+                for ch in changes
                 if ch["min_bytes"] and ch["at"] <= a.target
                 for r in ch["delta"]["put"]
                 if r.get("article")
@@ -321,10 +329,20 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
             todo = sorted(t for t in titles - complete if key(t) not in a.failures)
             a.progress.update(total=len(titles), checked=len(complete))
             checkpoint("articles")
-            for title in todo[:batch]:
+            titles_to_check = todo[:batch]
+            previous = dict(
+                c.articles.filter(
+                    key__in=[key(t) for t in titles_to_check if t in exclude_bots]
+                ).values_list("title", "facts")
+            )
+            if previous:
+                bot_flags.enrich(c, previous)
+            for title in titles_to_check:
                 quota()
                 try:
                     facts = sizes(w, title, c.start, a.target)
+                    if title in exclude_bots:
+                        bot_flags.lookup(w, facts, c.start, a.target, previous.get(title))
                 except Unavailable as exc:
                     if getattr(exc, "retry_after", 0) or "Retry" in str(exc):
                         raise
