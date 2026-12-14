@@ -145,7 +145,9 @@ class Wiki:
             except (requests.RequestException, ValueError):
                 pass
             if delay > 120:
-                raise Unavailable(f"Retry after {delay} seconds")
+                exc = Unavailable("Retry later")
+                exc.retry_after = delay
+                raise exc
             if attempt < 3:
                 time.sleep(delay)
         raise Unavailable("Retry budget exhausted")

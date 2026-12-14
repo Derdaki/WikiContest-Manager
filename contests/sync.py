@@ -29,9 +29,11 @@ def notify(c, kind, detail, unique):
     )
 
 
-def discover(c, w):
+def discover(c, w, guard=None, quiet=False):
     pages, clipped = w.discover(list(dict.fromkeys(c.roots + [c.rules_title])), c.cap)
     with transaction.atomic():
+        if guard:
+            guard()
         for p in pages:
             pageid = p.get("pageid")
             source = c.sources.filter(pageid=pageid).first() if pageid else None
@@ -41,7 +43,8 @@ def discover(c, w):
                 source = Source(
                     contest=c, kind="rules" if p["title"] == c.rules_title else "pending"
                 )
-                notify(c, "source", p["title"], pageid or p["title"])
+                if not quiet:
+                    notify(c, "source", p["title"], pageid or p["title"])
             if source.pageid and pageid and pageid != source.pageid:
                 source.issue = "Page identity changed"
                 source.save()
@@ -73,7 +76,7 @@ def purge_source(s):
     c.save(update_fields=["synced"])
 
 
-def ingest(s, items, until, wiki=None):
+def ingest(s, items, until, wiki=None, guard=None):
     previous = s.snapshot
     last = s.last
     for rev in items:
@@ -82,7 +85,10 @@ def ingest(s, items, until, wiki=None):
         if rid == last and text is not None and "texthidden" not in rev:
             continue
         if text is None or "texthidden" in rev:
-            purge_source(s)
+            with transaction.atomic():
+                if guard:
+                    guard()
+                purge_source(s)
             raise Unavailable("Unavailable revision")
         at = stamp(rev["timestamp"])
         if at > until:
@@ -105,6 +111,8 @@ def ingest(s, items, until, wiki=None):
                 resolve_candidates(wiki, s.pageid, rid, current, previous, until)
         changes = delta(previous, current)
         with transaction.atomic():
+            if guard:
+                guard()
             Revision.objects.get_or_create(
                 source=s,
                 rid=rid,
@@ -117,7 +125,10 @@ def ingest(s, items, until, wiki=None):
         last = rid
     s.issue = "" if last else "Missing history"
     s.checked = until
-    s.save(update_fields=["checked", "issue"])
+    with transaction.atomic():
+        if guard:
+            guard()
+        s.save(update_fields=["checked", "issue"])
 
 
 def inputs(c):
@@ -144,7 +155,7 @@ def inputs(c):
 
 
 def evaluate(c, end, policies=None):
-    changes = inputs(c)
+    changes = [ch for ch in inputs(c) if ch["at"] <= end]
     facts = {x.title: x.facts for x in c.articles.all()}
     aliases = {a: f["pageid"] for a, f in facts.items() if f.get("pageid")}
     if policies is None:
@@ -267,6 +278,14 @@ def materialize(c, result, until):
         "repeated": sum(r.get("repeated", 0) for s in approved for r in s.snapshot),
         "corroborated": sum(bool(r.get("identity_rid")) for r in result["reservations"]),
         "unverified": indeterminate,
+        "awaiting_checks": sum(
+            r["state"] == "pending" and r.get("reason") in ("unchecked", "stale_evidence")
+            for r in result["reservations"]
+        ),
+        "human_review": sum(
+            r["state"] == "pending" and r.get("reason") not in ("unchecked", "stale_evidence")
+            for r in result["reservations"]
+        ),
         "before_assignment": sum(
             r.get("reason") == "before_assignment" for r in result["reservations"]
         ),

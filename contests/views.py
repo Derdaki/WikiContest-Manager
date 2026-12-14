@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -12,15 +14,18 @@ from django.views.decorators.http import require_POST
 
 from manager.oauth_registration import ready
 
-from . import presets
+from . import insights, presets
 from .access import authorize, independent, names
+from .analysis import LIVE, next_update, request_work
+from .analysis import counts as work_counts
+from .detection import EXCLUDED
 from .forms import KINDS, Parser, Rules, Setup
 from .i18n import words
-from .models import Contest, Identity, Membership, Person, Policy, Source
+from .models import Analysis, Contest, Identity, Membership, Person, Policy, Source
 from .parsing import extract
 from .proposals import suggest
 from .reports import report, select
-from .sync import TRACKED, discover, evaluate
+from .sync import TRACKED, discover, evaluate, inputs
 from .wiki import Unavailable, Wiki, address
 from .workflow import REVIEW, audit, decide, rankings
 
@@ -91,7 +96,7 @@ def setup(request):
 
 def editable(request, c):
     independent(request.user, c)
-    if c.lease and c.lease > now():
+    if (c.lease and c.lease > now()) or Analysis.objects.filter(contest=c, state__in=LIVE).exists():
         raise PermissionDenied
 
 
@@ -198,6 +203,17 @@ def control(request, pk):
                         s.parser = cfg
                 if k not in KINDS:
                     raise PermissionDenied
+                if (
+                    s.kind == "pending"
+                    and k == "registration"
+                    and s.parser.get("status")
+                    and not s.parser.get("accepted")
+                ):
+                    marker = p.get("accept" + str(s.pk), "").strip()
+                    if not marker or len(marker) > 90:
+                        messages.error(request, t["confirm_marker"])
+                        continue
+                    s.parser = dict(s.parser, accepted=marker)
                 if k != s.kind or old_config != s.parser:
                     diff.append([s.pk, s.kind, k])
                     s.kind = k
@@ -218,6 +234,9 @@ def control(request, pk):
             ):
                 messages.error(request, t["classify"])
                 return redirect("desk", pk, "sources")
+            if op == "queued" and hasattr(c, "analysis"):
+                request_work(c, request.user)
+                return redirect("desk", pk, "overview")
             if op == "active" and (
                 not c.policys.exists()
                 or not c.synced
@@ -228,6 +247,8 @@ def control(request, pk):
                 return redirect("desk", pk, "quality")
             c.status = op
             changed(c, request.user, op)
+            if op == "active" and hasattr(c, "analysis"):
+                request_work(c, request.user)
         else:
             raise PermissionDenied
     return redirect("desk", pk, dest)
@@ -286,13 +307,27 @@ def policy(request, pk):
         .values_list("section", flat=True)
         .distinct()
     )
+    work = Analysis.objects.filter(contest=c).first()
+    defaults = dict(work.preferences) if work else {}
+    saved = c.policys.last()
+    if saved:
+        defaults.update(saved.config)
+    defaults["combined"] = defaults.get("global", None)
+    for i, name in enumerate(sections):
+        defaults["s" + str(i)] = defaults.get("sections", {}).get(name)
     form = localized(
-        request, Rules(request.POST if request.method == "POST" else None, sections=sections)
+        request,
+        Rules(
+            request.POST if request.method == "POST" else None, sections=sections, initial=defaults
+        ),
     )
     ctx = {
         "c": c,
         "form": form,
         "section": "rules",
+        "edit": True,
+        "work": work,
+        "proposals": work.suggestions if work else [],
         "great": c.simulation_only,
     }
     if request.GET.get("suggest"):
@@ -335,6 +370,7 @@ def policy(request, pk):
                     [{"config": cfg, "version": 0, "effective": c.start}],
                 )
                 prior = dict(Person.objects.filter(contest=c).values_list("name", "episodes"))
+                ctx.update(insights.paged(request, simulated["episodes"]))
                 ctx.update(
                     simulated=True,
                     changes=[
@@ -358,16 +394,105 @@ def desk(request, pk, section="overview"):
         "review": m.role != "viewer",
         "section": section,
         "policy": c.policys.last(),
+        "report_types": ["people", "reservation", "episode", "event", "issue", "quality", "scores"],
         "great": c.simulation_only,
     }
+    work = Analysis.objects.filter(contest=c).first()
+    prefs = work.preferences if work else {}
+    ctx.update(
+        work=work,
+        working=bool(work and work.state in LIVE),
+        next_time=(work.next_run if work and work.state in LIVE else next_update(c)),
+        stats=work_counts(work) if work else {},
+        variants=insights.scenarios(c, prefs),
+        unresolved=c.sources.filter(kind="pending").count(),
+    )
+    if (
+        section in ("overview", "quality", "sources", "episode")
+        and c.synced
+        and "human_review" not in c.quality
+    ):
+        # V1 snapshots remain immutable. Explain them without re-running history.
+        reasons = c.records.filter(category="reservation", state="pending").values_list(
+            "data", flat=True
+        )
+        waiting = sum(r.get("reason") in ("unchecked", "stale_evidence") for r in reasons)
+        c.quality.update(
+            awaiting_checks=waiting, human_review=max(0, c.quality.get("unverified", 0) - waiting)
+        )
+        if not work and section != "episode":
+            titles = {
+                r["article"]
+                for ch in inputs(c)
+                if ch["min_bytes"] and ch["at"] <= c.synced
+                for r in ch["delta"]["put"]
+                if r.get("article")
+            }
+            checked = len(
+                titles.intersection(
+                    c.articles.filter(checked__gte=c.synced).values_list("title", flat=True)
+                )
+            )
+            ctx["stats"] = {
+                "total": len(titles),
+                "checked": checked,
+                "remaining": len(titles) - checked,
+                "failed": 0,
+            }
+    private = m.role in EDIT and c.synced and not ctx["policy"]
+    if private:
+        mode = request.GET.get("scenario")
+        ctx["sim_mode"] = mode if mode in ctx["variants"] else next(iter(ctx["variants"]))
+        limits = ctx["variants"][ctx["sim_mode"]]
+    if section in ("overview", "quality"):
+        ctx["uncertain"] = c.sources.filter(kind="pending").order_by("title")[:4]
     if section == "sources":
         if m.role not in EDIT:
             raise PermissionDenied
+        src = list(c.sources.order_by("title"))
+        for s in src:
+            s.meta = work.detected.get(str(s.pk), {}) if work else {}
+            s.excluded = s.kind in EXCLUDED
+        src.sort(key=lambda s: (s.excluded, s.kind != "pending", s.kind not in TRACKED))
         ctx.update(
-            sources=c.sources.order_by("title"), kinds=[(k, words(request)[k]) for k in KINDS]
+            sources=src,
+            hidden_count=sum(s.excluded for s in src),
+            kinds=[(k, words(request)[k]) for k in KINDS],
+        )
+    elif section == "reports":
+        ctx.update(ranks=rankings(c))
+    elif section == "profile":
+        person = get_object_or_404(Person, contest=c, name=request.GET.get("person", ""))
+        items = c.records.select_related("contest").filter(participant=person.name)
+        if private:
+            ctx["private_cases"] = [
+                e for e in insights.simulate(c, limits) if e["user"] == person.name
+            ]
+            person.episodes = len(ctx["private_cases"])
+        ctx.update(
+            person=person,
+            decisions=c.decisions.filter(participant=person.name),
+            profile_rows=items.filter(category="reservation").order_by("state", "article"),
+            profile_cases=items.filter(category="episode").order_by("-at"),
+            profile_history=items.filter(category="event").order_by("at", "pk"),
         )
     elif section in ("people", "episode", "event", "reservation", "issue"):
+        if section == "episode" and m.role in EDIT and c.synced:
+            scenario = request.GET.get(
+                "scenario", "" if ctx["policy"] else next(iter(ctx["variants"]))
+            )
+            if scenario in ctx["variants"]:
+                ctx.update(
+                    scenario=scenario, **insights.pages(request, c, ctx["variants"][scenario])
+                )
         rows = select(c, section, request.GET)
+        if private and section == "people":
+            occurrences = Counter(e["user"] for e in insights.simulate(c, limits))
+            rows = list(rows)
+            for person in rows:
+                person.episodes = occurrences[person.name]
+            if request.GET.get("sort") == "-episodes":
+                rows.sort(key=lambda p: -p.episodes)
         if request.GET.get("person"):
             person = get_object_or_404(Person, contest=c, name=request.GET["person"])
             ctx.update(person=person, decisions=c.decisions.filter(participant=person.name))
@@ -433,5 +558,8 @@ def review(request, pk):
 
 @login_required
 def output(request, pk, section, fmt="json"):
-    m = authorize(request, pk, EDIT if section in ("config", "decisions") else (*EDIT, "reviewer"))
+    restricted = section in ("config", "decisions") or (
+        section == "episode" and request.GET.get("scenario")
+    )
+    m = authorize(request, pk, EDIT if restricted else (*EDIT, "reviewer"))
     return report(request, m.contest, section, fmt)

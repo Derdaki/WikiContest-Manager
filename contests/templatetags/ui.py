@@ -15,3 +15,12 @@ def query(context, **changes):
     for k, v in changes.items():
         d[k] = v
     return d.urlencode()
+
+
+@register.filter
+def elapsed(value):
+    if value is None or value == "":
+        return "…"
+    hours, rest = divmod(int(value), 3600)
+    minutes, seconds = divmod(rest, 60)
+    return f"{hours:02}:{minutes:02}:{seconds:02}"

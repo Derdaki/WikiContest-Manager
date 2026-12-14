@@ -1,0 +1,19 @@
+{% load ui %}<p>{{ t.detected_help }}</p>
+<div class="line"><input type="search" id="find" placeholder="{{ t.search }}" aria-label="{{ t.search }}"><label><input type="checkbox" id="show-hidden"> {{ t.show_hidden }} ({{ hidden_count }})</label></div>
+{% if not working and c.status == 'draft' %}<form class="line bulk" method="post" id="bulk" action="../bulk/">{% csrf_token %}
+<label><input type="checkbox" id="select-visible"> {{ t.select_visible }}</label>
+<select name="kind" aria-label="{{ t.status }}">{% for k,v in kinds %}<option value="{{ k }}" {% if k == 'ignored' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+<button>{{ t.bulk }}</button></form>{% endif %}
+<form method="post" action="../control/">{% csrf_token %}<input type="hidden" name="op" value="classify">
+<div class="scroll tree">{% for x in sources %}<div class="branch" data-title="{{ x.title }}" {% if x.excluded %}data-excluded="1" hidden{% endif %}>
+<div><input type="checkbox" form="bulk" name="picked" value="{{ x.pk }}" aria-label="{{ x.leaf }}">
+<a href="{{ x.url }}" title="{{ x.title }}"><bdi>{{ x.leaf }}</bdi></a>
+{% if x.issue %}<span class="badge">{{ x.issue|label:t }}</span>{% endif %}
+{% if x.meta %}<small>{{ x.meta.why|label:t }} {% if x.meta.matches %} · {{ x.meta.matches }} {{ t.count }}{% endif %}</small>
+{% if x.kind == 'pending' and x.parser.status and not x.parser.accepted %}<label>{{ t.accepted }}<input maxlength="90" name="accept{{ x.pk }}"></label>{% endif %}
+{% if x.meta.examples %}<details><summary>{{ t.preview }}</summary>{% for ex in x.meta.examples %}<div>{{ ex.article }} · {{ ex.state|label:t }}</div>{% endfor %}</details>{% endif %}{% endif %}</div>
+<select name="kind{{ x.pk }}" aria-label="{{ x.title }}" {% if working or c.status == 'active' %}disabled{% endif %}>{% for k,v in kinds %}<option value="{{ k }}" {% if x.kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+{% if x.kind == 'new' or x.kind == 'development' or x.kind == 'registration' or x.kind == 'custom' %}<a href="../parser/{{ x.pk }}/">{{ t.advanced }}</a>{% endif %}</div>{% empty %}<p>{{ t.no_data }}</p>{% endfor %}</div>
+<div class="line">{% if not working and c.status != 'active' %}<button class="primary">{{ t.save }}</button>{% if great %}<button name="preset" value="1">{{ t.preset }}</button>{% endif %}{% endif %}<a href="../rules/">{{ t.rules }}</a></div></form>
+{% if not working %}<details><summary>{{ t.add }}</summary><form method="post" action="../control/" class="line">{% csrf_token %}<input name="url" type="url" aria-label="{{ t.source }}" placeholder="https://…" required><button name="op" value="add">{{ t.add }}</button></form></details>{% endif %}
+{% include "progress.html" %}

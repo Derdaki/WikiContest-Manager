@@ -38,11 +38,10 @@ class Contest(m.Model):
 
     @property
     def simulation_only(self):
-        from .presets import ROOT
+        from .presets import protected
 
         return self.host == "ar.wikipedia.org" and any(
-            title.replace("_", " ").split("/")[0] == ROOT
-            for title in [*self.roots, self.rules_title]
+            protected(title) for title in [*self.roots, self.rules_title]
         )
 
     @property
@@ -245,3 +244,30 @@ class Appeal(Owned):
     answer = m.TextField(blank=True)
     at = m.DateTimeField(default=now)
     updated = m.DateTimeField(auto_now=True)
+
+
+class Analysis(m.Model):
+    """One resumable web analysis per contest. A draft never changes status here."""
+
+    contest = m.OneToOneField(Contest, on_delete=m.CASCADE, related_name="analysis")
+    requested_by = m.ForeignKey(User, null=True, on_delete=m.SET_NULL)
+    state = m.CharField(max_length=18, default="idle", db_index=True)
+    phase = m.CharField(max_length=18, default="discover")
+    target = m.DateTimeField(null=True)
+    updated = m.DateTimeField(default=now)
+    next_run = m.DateTimeField(null=True)
+    request_id = m.CharField(max_length=32, blank=True)
+    preferences = m.JSONField(default=dict)
+    progress = m.JSONField(default=dict)
+    detected = m.JSONField(default=dict)
+    failures = m.JSONField(default=dict)
+    suggestions = m.JSONField(default=list)
+    problem = m.CharField(max_length=60, blank=True)
+    run = m.ForeignKey(Run, null=True, on_delete=m.SET_NULL, related_name="work")
+
+
+class SavedSetup(m.Model):
+    user = m.ForeignKey(User, on_delete=m.CASCADE)
+    name = m.CharField(max_length=150)
+    data = m.JSONField()
+    created = m.DateTimeField(default=now)

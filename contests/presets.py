@@ -39,6 +39,15 @@ LISTS = [
 DEV = RULES + "/مهام تطوير خاصة/القائمة 1"
 
 
+def protected(title):
+    base = " ".join(title.replace("_", " ").split("/")[0].split()).lstrip(":")
+    prefix, _, name = base.partition(":")
+    return (
+        prefix.casefold() in ("ويكيبيديا", "وب", "wikipedia", "project", "wp")
+        and name.strip() == ROOT.split(":", 1)[1]
+    )
+
+
 def arabic(title):
     if title in LISTS:
         return "new", NEW

@@ -27,7 +27,14 @@ class Command(BaseCommand):
             raise CommandError("HTTP redirect failed")
         if client.post("/logout/", secure=True).status_code != 403:
             raise CommandError("CSRF protection failed")
-        for path in ("/contests/", "/api/v1/1/people/", "/export/1/reservation.csv"):
+        for path in (
+            "/contests/",
+            "/analyze/",
+            "/c/1/progress/",
+            "/c/1/configuration/",
+            "/api/v1/1/people/",
+            "/export/1/reservation.csv",
+        ):
             r = client.get(path, secure=True)
             if r.status_code != 302 or not r.url.startswith("/login/"):
                 raise CommandError("Unexpected anonymous access")

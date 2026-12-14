@@ -3,7 +3,8 @@ import io
 import json
 
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import OuterRef, Q, Subquery, Value
+from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, JsonResponse
 from django.utils.timezone import now
 
@@ -28,9 +29,16 @@ def select(c, section, params):
         rows = Person.objects.filter(contest=c, name__icontains=q)
         if params.get("min", "").isdecimal():
             rows = rows.filter(active__gte=int(params["min"][:5]))
+        review = c.records.filter(category="episode", participant=OuterRef("name")).order_by(
+            "-at", "-pk"
+        )
+        rows = rows.annotate(last_review=Coalesce(Subquery(review.values("state")[:1]), Value("")))
+        if params.get("review"):
+            rows = rows.filter(last_review=params["review"])
         order = params.get("sort", "-active")
         return rows.order_by(
-            order if order in ["name", "-active", "-episodes", "-peak"] else "name", "id"
+            order if order in ["name", "-active", "-episodes", "-peak", "last_review"] else "name",
+            "id",
         )
     if section not in ("reservation", "episode", "event", "issue"):
         raise Http404
@@ -67,7 +75,22 @@ def report(request, c, section, fmt):
         "configuration": c.config_version,
         "rules": list(c.policys.values("version", "effective", "config", "evidence")),
     }
-    if section == "quality":
+    if section == "episode" and request.GET.get("scenario"):
+        from .insights import filtered, scenarios, simulate
+
+        mode = request.GET["scenario"]
+        variants = scenarios(c, getattr(getattr(c, "analysis", None), "preferences", {}))
+        if not c.synced or mode not in variants or fmt not in ("json", "csv", "xlsx"):
+            raise Http404
+        meta.update(
+            private_simulation=True,
+            scenario=mode,
+            limits=variants[mode],
+            as_of=iso(c.synced),
+            review_required=True,
+        )
+        rows = filtered(request, simulate(c, variants[mode]))
+    elif section == "quality":
         rows = [dict(c.quality, status=c.status, synced=c.synced)]
     elif section == "scores":
         from .workflow import rankings

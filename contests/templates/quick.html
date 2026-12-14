@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block main %}<article class="quick">
+<nav class="crumb"><a href="/contests/">{{ t.directory }}</a> / {{ t.setup }}</nav>
+<h1>{{ t.start_here }}</h1><p>{{ t.quick_hint }}</p>
+<form method="post" class="panel">{% csrf_token %}
+{{ form.non_field_errors }}
+<div class="primary-field">{{ form.homepage.as_field_group }}</div>
+<h3>{{ t.rules }}</h3><p>{{ t.limit_help }}</p>
+<div class="grid caps"><div>{{ form.combined.as_field_group }}</div><div>{{ form.new.as_field_group }}</div><div>{{ form.development.as_field_group }}</div></div>
+<details {% if form.errors %}open{% endif %}><summary>{{ t.optional }}</summary>
+<p>{{ t.quick_dates }}</p><div class="grid"><div>{{ form.start.as_field_group }}</div><div>{{ form.end.as_field_group }}</div>
+<div>{{ form.name.as_field_group }}</div><div>{{ form.rules.as_field_group }}</div><div>{{ form.min_bytes.as_field_group }}</div></div></details>
+<div class="line"><button class="primary">{{ t.analyze }}</button><span>{{ t.private }} · UTC</span></div></form>
+<details><summary>{{ t.import_setup }}</summary><form class="line" method="post" enctype="multipart/form-data">{% csrf_token %}
+<input name="configuration" type="file" accept=".json" required aria-label="{{ t.import_setup }}"><button name="import" value="1">{{ t.analyze }}</button></form></details>
+{% if saved %}<h3>{{ t.saved }}</h3>{% for s in saved %}<form class="line item" method="post">{% csrf_token %}<input type="hidden" name="saved" value="{{ s.pk }}"><b>{{ s.name }}</b><button name="import" value="1">{{ t.analyze }}</button></form>{% endfor %}{% endif %}
+<div class="line"><a href="/demo/">{{ t.demo }}</a><a href="/new/">{{ t.advanced }}</a></div></article>{% endblock %}

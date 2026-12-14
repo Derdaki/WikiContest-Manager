@@ -97,6 +97,8 @@ def rehearse(archive, cipher, mariadb=False, retain=False):
                     cursor.execute("PRAGMA foreign_key_check")
                     if cursor.fetchone():
                         raise CommandError("Foreign key failure")
+            for label in ("contests.analysis", "contests.savedsetup"):
+                expected.setdefault(label, 0)
             if expected != counts(alias):
                 raise CommandError("Restore counts differ")
             verified = True

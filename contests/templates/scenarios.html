@@ -1,0 +1,10 @@
+{% load ui %}{% if edit %}<h3>{{ t.compare }}</h3><div class="line">
+{% for name,limits in variants.items %}<a href="?{% query scenario=name page=1 %}" class="{% if scenario == name %}primary{% endif %}">{{ name|label:t }} · {% for k,n in limits.items %}{{ k|label:t }} {{ n }} {% endfor %}</a>{% endfor %}
+<a href="../rules/">{{ t.rules }}</a>{% if policy %}<a href="?">{{ t.review }}</a>{% endif %}</div>{% endif %}
+{% if scenario %}<p class="alert">{{ t.simulation }} · {{ t.notice }}</p>
+<form method="get" class="line filters"><input type="hidden" name="scenario" value="{{ scenario }}"><input name="q" aria-label="{{ t.search }}" value="{{ request.GET.q }}" placeholder="{{ t.search }}"><button>{{ t.filter }}</button><button type="button" id="print">{{ t.print }}</button></form>
+<div class="line exports">{% for fmt in formats %}{% if fmt == 'csv' or fmt == 'xlsx' %}<a href="/export/{{ c.pk }}/episode.{{ fmt }}?{% query scenario=scenario %}">{{ fmt|upper }} · {{ t.simulation }}</a>{% endif %}{% endfor %}</div>
+<p>{{ t.episode }} · {{ number }} · {{ t.people }} · {{ simpeople }}</p><p>{{ t.events_hint }}</p>
+{% for e in examples %}{% include 'evidence.html' %}{% empty %}<p>{{ t.no_cases }}</p>{% endfor %}
+<nav class="pages">{% if examples.has_previous %}<a href="?{% query page=examples.previous_page_number %}">‹</a>{% endif %}{{ examples.number }} / {{ examples.paginator.num_pages }}{% if examples.has_next %}<a href="?{% query page=examples.next_page_number %}">›</a>{% endif %}</nav>
+{% elif not c.synced %}{% include 'progress.html' %}{% endif %}

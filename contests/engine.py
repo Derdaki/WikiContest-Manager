@@ -92,6 +92,7 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
     current_issues = {}
     peak = Counter()
     last_count = Counter()
+    previous_scopes = {}
     config = {}
     version = 0
     historical_issues = {}
@@ -197,6 +198,8 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 "rid": rid,
                 "action": action,
                 "signed": r.get("signed", ""),
+                "completion_rid": r.get("completion_rid"),
+                "completion_size": r.get("completion_size"),
                 "version": version,
             }
         )
@@ -314,6 +317,13 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
             n = len(active)
             peak[u] = max(peak[u], n)
             last_count[u] = n
+            before = previous_scopes.get(u, {})
+            aggregate = Counter()
+            for rr in active:
+                aggregate[rr["kind"]] += 1
+                aggregate["section:" + rr["section"]] += 1
+            aggregate["global"] = n
+            previous_scopes[u] = aggregate
             limits = {scope: config.get(scope, 0) for scope in ("global", "new", "development")}
             limits.update({"section:" + k: v for k, v in config.get("sections", {}).items()})
             for who, scope in list(opened):
@@ -345,6 +355,8 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                     e = {
                         "user": u,
                         "scope": scope,
+                        "before": before.get(scope, 0),
+                        "items": [],
                         "version": version,
                         "limit": cap,
                         "start": iso(at),
@@ -363,6 +375,14 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                 e = opened[idx]
                 e["peak"] = max(e["peak"], num)
                 e["excess"] = max(e["excess"], num - cap)
+                identifiers = {(z["page"], z["article"], z["rid"]) for z in e["items"]}
+                for rr in relevant:
+                    ident = (rr["page"], rr["article"], rr["rid"])
+                    if ident not in identifiers:
+                        e["items"].append(
+                            {k: rr[k] for k in ("article", "kind", "page", "rid", "section")}
+                            | {"created": iso(rr["created"])}
+                        )
                 for name, values in (
                     ("articles", [r["article"] for r in relevant]),
                     ("sources", [r["page"] for r in relevant]),
@@ -372,6 +392,33 @@ def replay(changes, policies, start, end, facts=None, aliases=None):
                     e[name] = sorted(set(e[name] + values))
         for event in events[first:]:
             event["count"] = last_count[event["user"]]
+    history = defaultdict(list)
+    for ev in events:
+        history[ev["user"]].append(ev)
+    for e in episodes:
+        stop = e["end"] or iso(end)
+        e["observed_seconds"] = int((stamp(stop) - stamp(e["start"])).total_seconds())
+        titles = set(e["articles"])
+        e["timeline"] = [
+            ev
+            for ev in history[e["user"]]
+            if e["start"] <= ev["at"] <= stop and ev["article"] in titles
+        ]
+        for item in e["items"]:
+            for change in history[e["user"]]:
+                if (
+                    change["article"] != item["article"]
+                    or change["page"] != item["page"]
+                    or change["at"] < item["created"]
+                ):
+                    continue
+                if change["action"] in ("completed", "released", "cancelled"):
+                    item.update(
+                        outcome=change["action"],
+                        outcome_at=change["at"],
+                        outcome_rid=change.get("completion_rid") or change["rid"],
+                    )
+                    break
     reservations = []
     people = {}
     for u in sorted(set(by_user) | registered):

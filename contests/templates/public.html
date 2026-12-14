@@ -1,11 +1,11 @@
 {% extends "base.html" %}{% load ui %}{% block main %}
 {% if section == 'home' %}
-<div class="intro"><div><h1>{{ t.title }}</h1><p>{{ t.subtitle }}</p>
+<div class="intro"><div><h1>{{ t.title }}</h1><p>{{ t.subtitle }}</p><p><a href="/demo/">{{ t.demo }} ←</a></p>
 {% if not user.is_authenticated and not login_ready %}<p>{{ t.access }}</p><a class="primary" href="/info/guide/">{{ t.guide }}</a>{% else %}<div class="line"><a class="primary" href="{% if user.is_authenticated %}/contests/{% else %}/login/{% endif %}">{% if user.is_authenticated %}{{ t.directory }}{% else %}{{ t.login }}{% endif %}</a><a href="/info/guide/">{{ t.guide }}</a></div>{% endif %}</div>
 <section class="calc"><h2>{{ t.simulate }}</h2>
 <div class="inputrow"><label for="new">{{ t.new }}</label><input type="number" id="new" min="0" max="99" value="2"></div>
 <div class="inputrow"><label for="dev">{{ t.development }}</label><input type="number" id="dev" min="0" max="99" value="2"></div>
 <div class="inputrow"><label for="limit">{{ t.combined }}</label><input type="number" id="limit" min="1" max="99" value="3"></div>
 <output for="dev new limit" id="sum" aria-live="polite"></output></section></div>
-{% else %}<article><h1>{{ section|label:t }}</h1>{% if section == 'guide' %}<p>{{ t.how }}</p><p>{{ t.hint }}</p><p>{{ t.rulehint }}</p><p>{{ t.notice }}</p>{% if user.is_authenticated or login_ready %}<a class="primary" href="/new/">{{ t.setup }}</a>{% else %}<p>{{ t.access }}</p>{% endif %}{% elif section == 'privacy' %}<p>{{ t.policy }}</p><a href="https://github.com/Derdaki/WikiContest-Manager/blob/main/PRIVACY.md">PRIVACY.md</a>{% else %}<p>{{ t.independent }}</p><p>WikiContest Manager · DERDAKI ILIAS · GPL-3.0-only</p><a href="https://meta.wikimedia.org/wiki/User:DERDAKI_ILIAS">DERDAKI ILIAS</a>{% endif %}</article>{% endif %}
+{% else %}<article><h1>{{ section|label:t }}</h1>{% if section == 'guide' %}<p>{{ t.how }}</p><p>{{ t.detected_help }}</p><p>{{ t.quick_dates }}</p><p>{{ t.queue_help }}</p><p><a href="/demo/">{{ t.demo }}</a></p><p>{{ t.rulehint }}</p><p>{{ t.notice }}</p>{% if user.is_authenticated or login_ready %}<a class="primary" href="/analyze/">{{ t.setup }}</a>{% else %}<p>{{ t.access }}</p>{% endif %}{% elif section == 'privacy' %}<p>{{ t.policy }}</p><a href="https://github.com/Derdaki/WikiContest-Manager/blob/main/PRIVACY.md">PRIVACY.md</a>{% else %}<p>{{ t.independent }}</p><p>WikiContest Manager · DERDAKI ILIAS · GPL-3.0-only</p><a href="https://meta.wikimedia.org/wiki/User:DERDAKI_ILIAS">DERDAKI ILIAS</a>{% endif %}</article>{% endif %}
 {% endblock %}

@@ -1,0 +1,9 @@
+{% load ui %}<h3><bdi>{{ person.name }}</bdi></h3>
+<div class="line"><a href="{{ person.profile }}">{{ t.user }}</a><a href="{{ person.contributions }}">{{ t.submission }}</a></div>
+<div class="stats"><span>{{ t.active }}<strong>{{ person.active }}</strong></span><span>{{ t.peak }}<strong>{{ person.peak }}</strong></span><span>{{ t.completed }}<strong>{{ person.counts.completed|default:0 }}</strong></span>
+<span>{{ t.new }}<strong>{{ person.counts.new }}</strong></span><span>{{ t.development }}<strong>{{ person.counts.development }}</strong></span><span>{{ t.episode }}<strong>{{ person.episodes }}</strong></span></div>
+<h3>{{ t.reservation }}</h3>{% include 'records.html' with rows=profile_rows %}
+<h3>{{ t.episode }}</h3>{% if sim_mode %}<p class="alert">{{ t.simulation }} · {{ sim_mode|label:t }} · {{ t.notice }}</p>{% for e in private_cases %}{% include 'evidence.html' %}{% empty %}<p>{{ t.no_cases }}</p>{% endfor %}{% else %}{% for row in profile_cases %}{% include 'evidence.html' with e=row.data status=row.state %}{% empty %}<p>{{ t.no_cases }}</p>{% endfor %}
+{% endif %}{% if edit %}<a href="../episode/?person={{ person.name|urlencode }}{% if sim_mode %}&amp;scenario={{ sim_mode }}{% endif %}">{{ t.simulation }}</a>{% endif %}
+<h3>{{ t.review }} · {{ t.warning }}</h3>{% for d in decisions %}<p>{{ d.at|date:"Y-m-d H:i" }} {{ d.action|label:t }}{% if review %} · {{ d.reason }}{% endif %}</p>{% empty %}<p>{{ t.empty }}</p>{% endfor %}
+<h3>{{ t.event }}</h3><div class="timeline">{% for row in profile_history %}<details><summary><bdi>{{ row.data.at }}</bdi> · {{ row.article }} · {{ row.state|label:t }} <b>{{ row.data.count }}</b></summary><p>{{ row.data.kind|label:t }} · <a href="{{ row.diff }}">{{ t.diff }} #{{ row.rid }}</a></p></details>{% endfor %}</div>

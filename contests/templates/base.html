@@ -9,11 +9,11 @@
 {% if user.is_authenticated %}<form method="post" action="/logout/">{% csrf_token %}<button>{{ t.logout }}</button></form>{% endif %}</div></header>
 <main class="wrap" id="main">
 {% for message in messages %}<p class="alert" role="alert">{{ message }}</p>{% endfor %}
-{% if c %}<div class="line heading"><div><a href="{{ c.home }}">{{ c.host }}</a><h1>{{ c.name }}</h1></div><strong class="badge">{{ c.status|label:t }}</strong></div>
+{% if c %}<nav class="crumb"><a href="/contests/">{{ t.directory }}</a><span>/</span><a href="/c/{{ c.pk }}/overview/">{{ c.name }}</a><span>/</span>{{ section|label:t }}</nav><div class="line heading"><div><a href="{{ c.home }}">{{ c.host }}</a><h1><bdi>{{ c.name }}</bdi></h1></div><strong class="badge">{{ c.status|label:t }}</strong></div>
 <div class="workspace"><nav class="side">
 {% for tab in tabs %}{% if edit or section == 'rules' or form or tab != 'settings' and tab != 'sources' and tab != 'rules' %}<a href="/c/{{ c.pk }}/{{ tab }}/" {% if tab == section %}aria-current="page"{% endif %}>{{ tab|label:t }}</a>{% endif %}{% endfor %}</nav><section>
 <div class="line"><h2>{{ section|label:t }}</h2><a href="/c/{{ c.pk }}/quality/">{{ c.coverage|label:t }}</a></div>
-{% if c.coverage != 'sufficient' %}<p class="alert">{{ t.notice }}</p>{% endif %}{% endif %}
+{% if great %}<p class="alert">{{ t.hold }}</p>{% endif %}{% if c.coverage != 'sufficient' and section != 'overview' %}<p class="alert">{{ t.notice }}</p>{% endif %}{% endif %}
 {% block main %}{% endblock %}{% if c %}</section></div>{% endif %}
 <p hidden role="status" id="busy">{{ t.loading }}</p></main>
 <footer><div class="wrap line"><small>{{ t.independent }}</small><nav><a href="/info/about/">{{ t.about }}</a><a href="/info/privacy/">{{ t.privacy }}</a><a href="https://github.com/Derdaki/WikiContest-Manager">GitHub</a></nav></div></footer>

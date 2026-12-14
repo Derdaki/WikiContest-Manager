@@ -3,9 +3,45 @@ root.classList.toggle("dark",localStorage.getItem("theme")==="dark"||(!localStor
 document.querySelector("#theme").onclick=()=>localStorage.setItem("theme",root.classList.toggle("dark")?"dark":"light");
 for(const btn of document.querySelectorAll("button:not(.primary)"))btn.classList.add("cdx-button");
 document.querySelector("#print")?.addEventListener("click",()=>window.print());
-document.querySelector("#find")?.addEventListener("input",e=>{
- for(const row of document.querySelectorAll(".branch"))row.hidden=!row.dataset.title.toLowerCase().includes(e.target.value.toLowerCase());
+const find=document.querySelector("#find");
+const excluded=document.querySelector("#show-hidden");
+const selectAll=document.querySelector("#select-visible");
+function filterSources(){
+ const term=find.value.trim().toLocaleLowerCase();
+ for(const row of document.querySelectorAll(".branch")){
+    row.hidden=(!excluded.checked && !!row.dataset.excluded) || !row.dataset.title.toLocaleLowerCase().includes(term);
+    if(row.hidden)row.querySelector("input").checked=false;
+ }
+ if(selectAll)selectAll.checked=false;
+}
+find?.addEventListener("input",filterSources);
+excluded?.addEventListener("change",filterSources);
+selectAll?.addEventListener("change",()=>{
+ for(const box of document.querySelectorAll(".branch:not([hidden]) input"))box.checked=selectAll.checked;
 });
+const queue=document.querySelector("[data-poll]");
+if(queue){
+ let checking=false;
+ const check=async()=>{
+    if(document.hidden || checking)return;
+    checking=true;
+    try{
+      const response=await fetch(queue.dataset.poll,{credentials:"same-origin",redirect:"error",cache:"no-store"});
+      if(!response.ok)return;
+      const work=await response.json();
+      if(work.state!==queue.dataset.state || work.phase!==queue.dataset.phase){
+          if(!document.querySelector("form:focus-within") && !document.querySelector("#find"))location.reload();
+          else if(!document.querySelector("#find"))return;
+          else queue.dataset.changed="true";
+      }
+      for(const el of queue.querySelectorAll("[data-progress]"))el.textContent=work[el.dataset.progress];
+      const bar=queue.querySelector("progress");
+      if(bar && work.total){bar.max=work.total;bar.value=work.checked;}
+    }catch{/* Keep the last complete snapshot on connection loss. */}
+    finally{checking=false;}
+ };
+ setInterval(check,12000);
+}
 const calc=document.querySelector(".calc");
 if(calc){
  const update=()=>{

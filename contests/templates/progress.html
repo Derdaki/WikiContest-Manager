@@ -1,0 +1,21 @@
+{% load ui %}<section class="analysis panel" {% if working %}data-poll="/c/{{ c.pk }}/progress/" data-state="{{ work.state }}" data-phase="{{ work.phase }}"{% endif %}>
+<div class="heading line"><h3>{% if c.status == 'active' %}{{ t.analysis }}{% else %}{{ t.private }}{% endif %}</h3>
+{% if work %}<b class="badge" role="status">{{ work.state|label:t }}</b>{% endif %}</div>
+{% if work.problem %}<p class="alert">{{ work.problem|label:t }}</p>{% endif %}
+{% if working %}<p>{{ t.queue_help }}</p>
+{% if work.phase == 'classify' %}{{ t.detecting }} · <span data-progress="classified">{{ work.progress.classified|default:0 }}</span> / <span data-progress="candidates">{{ work.progress.candidates|default:"…" }}</span>
+{% elif work.phase == 'history' %}{{ t.checking }} · <span data-progress="checked_sources">{{ work.progress.processed|default:0 }}</span> / <span data-progress="sources">{{ work.progress.sources|default:"…" }}</span>
+{% else %}{{ work.phase|label:t }}{% endif %}{% if not stats.total %}<progress aria-label="{{ t.analysis }}"></progress>{% endif %}
+{% elif not c.synced %}<p>{{ t.no_data }}</p>{% endif %}
+{% if stats.total %}<progress value="{{ stats.checked }}" max="{{ stats.total }}" aria-label="{{ t.articles }}"></progress>
+<div class="metrics" aria-live="polite"><span>{{ t.total_articles }} <b data-progress="total">{{ stats.total }}</b></span><span>{{ t.checked }} <b data-progress="checked">{{ stats.checked }}</b></span><span>{{ t.waiting }} <b data-progress="remaining">{{ stats.remaining }}</b></span><span>{{ t.failed_checks }} <b data-progress="failed">{{ stats.failed }}</b></span></div>{% endif %}
+{% if c.synced %}<p>{{ t.synced }} <bdi>{{ c.synced|date:"Y-m-d H:i" }} UTC</bdi> · {{ c.coverage|label:t }}</p>
+{% if c.quality.unverified %}<p><a href="../issue/">{{ t.human_review }} · {{ c.quality.human_review|default_if_none:"…" }}</a> · {{ t.waiting }} {{ c.quality.awaiting_checks|default_if_none:"…" }} </p>{% endif %}
+{% if c.coverage != 'sufficient' %}<p>{{ t.notice }}</p>{% endif %}{% endif %}
+{% if next_time %}<p>{{ t.next_run }} <bdi>{{ next_time|date:"Y-m-d H:i" }} UTC</bdi></p>{% endif %}
+{% if edit and c.status == 'draft' or edit and c.status == 'active' %}<form method="post" action="/c/{{ c.pk }}/analysis/" class="line">{% csrf_token %}
+{% if working %}<button name="action" value="pause">{{ t.pause }}</button><button name="action" value="cancel">{{ t.cancel }}</button>
+{% elif work.state == 'paused' or work.state == 'review' %}<button class="primary" name="action" value="resume">{{ t.resume }}</button><button name="action" value="cancel">{{ t.cancel }}</button>
+{% else %}{% if work.state == 'failed' or stats.failed %}<button name="action" value="retry">{{ t.retry_work }}</button>{% endif %}<button class="primary" name="action" value="start">{% if c.synced %}{{ t.refresh }}{% else %}{{ t.analyze }}{% endif %}</button>{% endif %}
+<a href="/c/{{ c.pk }}/sources/">{{ t.sources }}{% if unresolved %} ({{ unresolved }} {{ t.uncertain }}){% endif %}</a></form>{% endif %}
+</section>

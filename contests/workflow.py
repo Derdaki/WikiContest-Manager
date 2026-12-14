@@ -8,7 +8,7 @@ from .parsing import key
 
 
 def decision_fingerprint(data):
-    return key({k: v for k, v in data.items() if k not in ("duration",)})
+    return key({k: v for k, v in data.items() if k not in ("duration", "observed_seconds")})
 
 
 REVIEW = [

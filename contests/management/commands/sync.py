@@ -20,7 +20,12 @@ class Command(BaseCommand):
         if o["contest"]:
             cs = cs.filter(pk=o["contest"])
         else:
-            cs = cs.filter(status__in=["active", "queued"], start__lte=now())
+            from contests.analysis import drain
+
+            drain()
+            cs = cs.filter(status__in=["active", "queued"], start__lte=now()).exclude(
+                status="active", analysis__isnull=False
+            )
         failed = 0
         for c in cs:
             if c.simulation_only and not o["contest"]:

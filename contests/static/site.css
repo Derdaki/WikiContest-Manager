@@ -67,3 +67,61 @@ tr:hover{background:var(--faint)}
 #busy{position:fixed;inset-block-end:20px;inset-inline-start:24px;padding:8px 20px;background:var(--ink);color:var(--paper)}
 @media(max-width:850px){.workspace,.intro{grid-template-columns:minmax(0,1fr);gap:24px}.side{flex-direction:row;flex-wrap:nowrap;overflow:auto;white-space:nowrap;border:0}.intro{padding:18px 0}.brand{font-size:1rem}header nav{order:3}.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}.branch{grid-template-columns:1fr 1fr}.branch>div{grid-column:1/-1}.filters>*{max-width:100%;flex:1 1 130px}.intro h1{font-size:2.35rem}.inputrow label{flex:1}.line{gap:10px}.wrap{width:92%}body{overflow-wrap:anywhere}main{padding-block-start:14px}}
 @media print{header,footer,form,nav,.side,.exports,button{display:none}.workspace{display:block}.scroll{overflow:visible;max-height:none}body{color:#000;background:white}}
+
+/* Organizer workflow */
+:root{--accent:#2757af;--paper:#fff;--faint:#f5f7fb;--line:#d7dfe9}
+:root.dark{--accent:#3563bd;--paper:#101b29;--faint:#192839;--line:#374b61}
+main{padding-block:26px 76px}
+article.quick{margin:1.3rem auto;max-width:860px}
+.crumb{color:var(--mute);gap:.7rem;font-size:.94rem;margin-bottom:1.4rem}
+.panel{border-radius:9px;border:1px solid var(--line);border-inline-start:4px solid var(--accent);padding:clamp(16px,2.2vw,30px)}
+.quick .panel{margin-block:1.7rem}
+.quick label,.grid label,.primary-field label{font-weight:700}
+.quick h3{margin-block-start:1.6rem}
+.primary-field input{display:block;width:100%;direction:ltr;margin-block-start:8px;background:var(--paper)}
+.caps{grid-template-columns:repeat(3,minmax(0,1fr))}
+.primary,button.cdx-button{min-height:42px;border-radius:6px}
+.primary{padding:10px 20px;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible{outline:3px solid var(--link);outline-offset:4px}
+.crumb a,.workspace a,summary{overflow-wrap:anywhere}
+details{margin:12px 0;padding:8px 0}
+summary{font-weight:600;padding:6px 0}
+.analysis{margin-block:16px 24px}
+.analysis .heading{margin:0}
+.analysis .heading h3{margin:0}
+.analysis form,.steps,.bulk{margin-block:18px}
+.analysis form:last-child{margin-block-end:0}
+.metrics{display:flex;flex-wrap:wrap;gap:14px 28px;margin:12px 0;font-variant-numeric:tabular-nums}
+.metrics span{color:var(--mute)}
+.metrics b{color:var(--ink);font-size:1.24rem;margin-inline-start:5px}
+progress{width:100%;height:14px;accent-color:var(--accent);display:block;margin:14px 0}
+.steps{gap:10px 24px;border-block-end:1px solid var(--line);padding-bottom:16px;font-weight:600}
+.entry,.evidence{padding:14px 0;border-bottom:1px solid var(--line)}
+.entry .line,.branch small{display:flex;gap:10px;margin-top:5px;color:var(--mute);font-size:.91rem}
+.evidence>summary{font-weight:700}
+.evidence[open]{padding:18px;background:var(--faint);border-radius:8px}
+.evidence .entry{background:var(--paper);padding:14px}
+.timeline{margin-block:1rem;padding-inline-start:16px;border-inline-start:2px solid var(--line)}
+.timeline details{margin:0;position:relative;padding:6px 0}
+.timeline details::before{content:"";position:absolute;inset-inline-start:-22px;top:22px;border-radius:100%;width:10px;height:10px;background:var(--link)}
+.timeline strong{margin-inline-start:6px}
+.branch{grid-template-columns:minmax(130px,1fr) minmax(120px,180px) 135px}
+.branch select,.branch input{max-width:100%}
+[dir=rtl] input[type=url]{direction:ltr}
+.workspace section,.workspace td,.grid>div,.heading>div{min-width:0}
+.workspace .badge,.badge{border-radius:4px}
+.stats{border-radius:8px;overflow:hidden}
+form label input[type=checkbox]{vertical-align:middle}
+@media(max-width:850px){
+  .caps{grid-template-columns:1fr}
+  .side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));white-space:normal;overflow:visible;padding:0;gap:4px}
+  .side a{background:var(--faint);padding:9px 10px}
+  .side a[aria-current=page]{background:var(--highlight)}
+  .branch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .stats>*{min-width:0;padding:12px}
+  .steps,.line{row-gap:12px}
+  .line input,.line select,.primary-field input,form input[type=file],.quick form{max-width:100%}
+  .workspace section>.heading{flex-wrap:wrap}
+  .quick .primary,.analysis .primary{width:100%}
+}
+@media print{.crumb,.steps,.analysis form,.side{display:none}details>*,details:not([open])>*{display:block!important}a{color:inherit}.stats,.panel,.evidence{border-color:#777;background:white;color:black}.entry{break-inside:avoid}}

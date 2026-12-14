@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block main %}<article>
+<nav class="crumb"><a href="/">{{ t.home }}</a> / {{ t.demo }}</nav><h1>{{ t.demo }}</h1><p>{{ t.demo_hint }}</p>
+<h2>1 · {{ t.compare }}</h2><div class="line"><a class="{% if not separate %}primary{% endif %}" href="?mode=combined">{{ t.combined }} 3</a><a class="{% if separate %}primary{% endif %}" href="?mode=separate">{{ t.new }} 3 + {{ t.development }} 2</a></div>
+<h2>2 · {{ t.step_compare }}</h2><p>{{ t.events_hint }}</p><strong>{{ t.episode }} · {{ number }}</strong>
+{% for e in examples %}{% include "evidence.html" %}{% empty %}<p>{{ t.no_cases }}</p>{% endfor %}
+<h2>3 · {{ t.event }}</h2>{% include "timeline.html" with timeline=events %}
+<a class="primary" href="/analyze/">{{ t.analyze }}</a></article>{% endblock %}

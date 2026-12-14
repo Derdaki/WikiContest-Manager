@@ -1,28 +1,31 @@
 {% extends 'base.html' %}{% load ui %}{% block main %}
 {% if section == 'overview' %}
+{% include 'progress.html' %}
+<div class="line steps">{% if edit %}<a href="../sources/">1 · {{ t.step_sources }}</a>{% endif %}<a href="../quality/">2 · {{ t.step_history }}</a><a href="../episode/">3 · {{ t.step_compare }}</a><a href="../notices/">{{ t.notices }}</a></div>
+<p>{{ t.all_dates }} · <bdi>{{ c.start|date:"Y-m-d" }} – {{ c.end|date:"Y-m-d" }} UTC</bdi></p>
+{% if not policy %}<p>{{ t.no_policy }} {% if edit %}<a href="../rules/">{{ t.rules }}</a>{% endif %}</p>{% endif %}
 <div class="stats">
 <a href="../people/">{{ t.registered }}<strong>{{ registered }}</strong></a><a href="../reservation/">{{ t.reservation }}<strong>{{ total }}</strong></a><a href="../people/?sort=-active">{{ t.active }}<strong>{{ active }}</strong></a>
-<a href="../episode/">{{ t.episode }}<strong>{{ episodes }}</strong></a><a href="../episode/?state=confirmed">{{ t.confirmed }}<strong>{{ confirmed }}</strong></a><a href="../issue/">{{ t.issue }}<strong>{{ pending }}</strong></a></div>
+<a href="../episode/">{{ t.episode }}<strong>{% if sim_mode %}{{ t.compare }}{% elif policy %}{{ episodes }}{% else %}—{% endif %}</strong></a>{% if policy %}<a href="../episode/?state=confirmed">{{ t.confirmed }}<strong>{{ confirmed }}</strong></a>{% endif %}<a href="../issue/">{{ t.issue }}<strong>{{ pending }}</strong></a></div>
 <div class="line">{% for x in counts %}<span>{{ x.state|label:t }} <b>{{ x.n }}</b></span>{% endfor %}</div>
 <p>{{ t.synced }} · <bdi>{{ c.synced|date:"Y-m-d H:i"|default:"…" }} UTC</bdi></p>
-{% if c.appeals_enabled and review %}<a href="/appeals/{{ c.pk }}/">{{ t.appeals }}</a>{% endif %}{% if not policy %}<p class="alert">{{ t.rules }} · {{ t.disabled }}</p>{% endif %}
+{% if c.appeals_enabled and review %}<a href="/appeals/{{ c.pk }}/">{{ t.appeals }}</a>{% endif %}
 <h3>{{ t.event }}</h3>{% include 'records.html' with rows=latest %}
-{% elif section == 'sources' %}
-<div class="line"><form method="post" action="../control/">{% csrf_token %}<button name="op" value="discover">{{ t.discover }}</button></form>
-<form method="post" action="../control/">{% csrf_token %}<input name="url" type="url" aria-label="{{ t.source }}" placeholder="https://…" required> <button name="op" value="add">{{ t.add }}</button></form></div>
-<p>{{ t.classify }}</p>
-<form method="post" action="../control/">{% csrf_token %}<input type="hidden" name="op" value="classify">
-<div class="line"><input type="search" id="find" placeholder="{{ t.search }}" aria-label="{{ t.search }}"><button class="primary">{{ t.save }}</button>{% if great %}<button name="preset" value="1">{{ t.parser }} · 2026–2027</button>{% endif %}<a href="../rules/">{{ t.rules }}</a></div>
-<div class="scroll tree">{% for x in sources %}<div class="branch" data-title="{{ x.title }}"><div>{{ x.indent }}<a href="{{ x.url }}" title="{{ x.title }}">{{ x.leaf }}</a> {{ x.issue }}</div><select name="kind{{ x.pk }}" aria-label="{{ x.title }}">{% for k,v in kinds %}<option value="{{ k }}" {% if x.kind == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
-{% if x.kind == 'new' or x.kind == 'development' or x.kind == 'registration' or x.kind == 'custom' %}<a href="../parser/{{ x.pk }}/">{{ t.parser }}</a>{% endif %}</div>{% empty %}{{ t.empty }}{% endfor %}</div></form>
+{% elif section == 'sources' %}{% include 'sources.html' %}
+{% elif section == 'profile' %}{% include 'profile.html' %}
+{% elif section == 'reports' %}{% include 'reports.html' %}
 {% elif section == 'quality' %}
+{% include 'progress.html' %}
 <p>{{ t.synced }} · {{ c.synced|date:"Y-m-d H:i:s"|default:"…" }} UTC</p>
-{% if edit %}<form class="line" method="post" action="../control/">{% csrf_token %}{% if not c.simulation_only %}<button name="op" value="queued">{{ t.history }}</button><button class="primary" name="op" value="active">{{ t.activate }}</button>{% endif %}<a href="../rules/">{{ t.rules }}</a></form>{% endif %}
+{% if edit %}<form class="line" method="post" action="../control/">{% csrf_token %}{% if not c.simulation_only and not working %}<button name="op" value="queued">{{ t.history }}</button><button class="primary" name="op" value="active">{{ t.activate }}</button>{% endif %}<a href="../rules/">{{ t.rules }}</a></form>{% endif %}
 <div class="stats">{% for k,v in c.quality.items %}<span>{{ k|label:t }}<strong>{{ v }}</strong></span>{% endfor %}</div>
 {% for s in tracked %}<p><a href="{{ s.url }}">{{ s.leaf }}</a> {{ s.last }} · {{ s.checked|date:"Y-m-d H:i" }} {{ s.issue }}</p>{% endfor %}
 {% if flags %}<h3>{{ t.history_flags }}</h3>{% include 'records.html' with rows=flags review=False %}<div class="line">{% if flags.has_previous %}<a href="?page={{ flags.previous_page_number }}">‹ {{ flags.previous_page_number }}</a>{% endif %}{{ flags.number }} / {{ flags.paginator.num_pages }}{% if flags.has_next %}<a href="?page={{ flags.next_page_number }}">{{ flags.next_page_number }} ›</a>{% endif %}</div>{% endif %}
 {% for j in c.runs.all reversed %}<p>{{ j.started|date:"Y-m-d H:i" }} · {{ j.status }} {{ j.detail }}</p>{% endfor %}
 {% elif section == 'settings' %}
+<div class="line steps"><a href="../sources/">{{ t.sources }}</a><a href="../rules/">{{ t.rules }}</a><a href="../quality/">{{ t.quality }}</a><a href="../notices/">{{ t.notices }}</a></div>
+<form class="line item" method="post" action="../configuration/">{% csrf_token %}<button>{{ t.template_save }}</button><a href="../configuration/">{{ t.export }} · JSON</a></form>
+<h3>{{ t.advanced }}</h3>
 <form class="line" method="post" action="../control/">{% csrf_token %}
 {% if not c.simulation_only %}<button name="op" value="paused">{{ t.pause }}</button><button name="op" value="archived">{{ t.archive }}</button><button name="op" value="draft">{{ t.reopen }}</button>{% endif %}<button name="op" value="duplicate">{{ t.duplicate }}</button><a href="/api/v1/{{ c.pk }}/config/">{{ t.export }} JSON</a></form>
 {% if m.role == 'owner' %}{% if not c.simulation_only %}<form method="post" action="../control/">{% csrf_token %}<button name="op" value="appeals">{{ t.appeals }} · {% if c.appeals_enabled %}{{ t.active }}{% else %}{{ t.disabled }}{% endif %}</button></form>{% endif %}<h3>{{ t.role }}</h3>
@@ -32,19 +35,20 @@
 {% elif section == 'scores' %}{% if ranks == None %}{{ t.disabled }}{% else %}{% if review %}<div class="line"><a href="/export/{{ c.pk }}/scores.csv">CSV</a><a href="/export/{{ c.pk }}/scores.xlsx">XLSX</a><a href="/api/v1/{{ c.pk }}/scores/">JSON</a></div>{% endif %}{% for u,n in ranks %}<p>{{ u }} · {{ n }}</p>{% empty %}{{ t.empty }}{% endfor %}{% endif %}
 {% elif section == 'notices' %}{% for x in pg %}<div class="item">{{ x.at|date:"Y-m-d H:i" }} · {{ x.kind|label:t }} · {{ x.message }}</div>{% empty %}{{ t.empty }}{% endfor %}
 {% else %}
+{% if section == 'episode' %}{% include 'scenarios.html' %}{% endif %}{% if not scenario %}
 {% if person %}<h3><a href="{{ person.profile }}">{{ person.name }}</a> · <a href="{{ person.contributions }}">↗ {{ t.submission }}</a></h3>
 <div class="line"><a href="../reservation/?person={{ person.name|urlencode }}">{{ t.reservation }}</a><a href="../event/?person={{ person.name|urlencode }}">{{ t.event }}</a><a href="../episode/?person={{ person.name|urlencode }}">{{ t.episode }}</a></div>
 <p>{{ t.active }} {{ person.active }} / {{ policy.config.global|default:"…" }} · {{ t.peak }} {{ person.peak }}</p>
 {% for d in decisions %}<p>{{ d.at|date:"Y-m-d" }} · {{ d.action|label:t }} · {{ d.actor.wiki.name }}</p>{% endfor %}{% endif %}
 <form method="get" class="line filters"><input name="q" aria-label="{{ t.search }}" placeholder="{{ t.search }}" value="{{ request.GET.q }}">
-{% if section == 'people' %}<input type="number" name="min" aria-label="{{ t.active }}" placeholder="{{ t.active }}" value="{{ request.GET.min }}" min="0">
+{% if section == 'people' %}<input type="number" name="min" aria-label="{{ t.active }}" placeholder="{{ t.active }}" value="{{ request.GET.min }}" min="0">{% if sim_mode %}<input name="scenario" type="hidden" value="{{ sim_mode }}">{% endif %}<select name="review" aria-label="{{ t.review }}"><option value="">{{ t.review }}</option>{% for s in states %}<option value="{{ s }}" {% if request.GET.review == s %}selected{% endif %}>{{ s|label:t }}</option>{% endfor %}</select>
 {% else %}<input name="state" aria-label="{{ t.status }}" placeholder="{{ t.status }}" value="{{ request.GET.state }}">
 <select name="source" aria-label="{{ t.source }}"><option value="">{{ t.source }}</option>{% for s in tracked %}<option value="{{ s.pageid }}" {% if request.GET.source == s.pageid|stringformat:"s" %}selected{% endif %}>{{ s.leaf }}</option>{% endfor %}</select>
 <input type="date" name="from" aria-label="{{ t.start }}" value="{{ request.GET.from }}"><input type="date" name="to" aria-label="{{ t.end }}" value="{{ request.GET.to }}">{% endif %}<button>{{ t.filter }}</button></form>
 {% if review %}<div class="line exports">{{ t.export }} {% for fmt in formats %}<a href="/export/{{ c.pk }}/{{ section }}.{{ fmt }}?{{ request.GET.urlencode }}">{{ fmt|upper }}</a>{% endfor %}<button id="print">{{ t.print }}</button></div>{% endif %}
-{% if section == 'people' %}<div class="scroll"><table><thead><tr><th><a href="?{% query sort='name' %}">{{ t.user }}</a></th><th>{{ t.new }}</th><th>{{ t.development }}</th><th><a href="?{% query sort='-active' %}">{{ t.active }}</a></th><th><a href="?{% query sort='-peak' %}">{{ t.peak }}</a></th><th><a href="?{% query sort='-episodes' %}">{{ t.episode }}</a></th></tr></thead>
-<tbody>{% for p in pg %}<tr><td><a href="../event/?person={{ p.name|urlencode }}">{{ p.name }}</a></td><td>{{ p.counts.new }}</td><td>{{ p.counts.development }}</td><td>{{ p.active }}</td><td>{{ p.peak }}</td><td>{{ p.episodes }}</td></tr>{% empty %}<tr><td colspan="6">{{ t.empty }}</td></tr>{% endfor %}</tbody></table></div>
+{% if section == 'people' %}{% if sim_mode %}<p class="alert">{{ t.episode }} · {{ t.simulation }} · {{ sim_mode|label:t }} · <a href="../episode/?scenario={{ sim_mode }}">{{ t.compare }}</a></p>{% endif %}<div class="scroll"><table><thead><tr><th><a href="?{% query sort='name' %}">{{ t.user }}</a></th><th>{{ t.new }}</th><th>{{ t.development }}</th><th><a href="?{% query sort='-active' %}">{{ t.active }}</a></th><th><a href="?{% query sort='-peak' %}">{{ t.peak }}</a></th><th><a href="?{% query sort='-episodes' %}">{{ t.episode }}</a></th><th><a href="?{% query sort='last_review' %}">{{ t.review }}</a></th></tr></thead>
+<tbody>{% for p in pg %}<tr><td><a href="../profile/?person={{ p.name|urlencode }}{% if sim_mode %}&amp;scenario={{ sim_mode }}{% endif %}">{{ p.name }}</a></td><td>{{ p.counts.new }}</td><td>{{ p.counts.development }}</td><td>{{ p.active }}</td><td>{{ p.peak }}</td><td>{{ p.episodes }}</td><td>{{ p.last_review|label:t|default:"—" }}</td></tr>{% empty %}<tr><td colspan="7">{{ t.empty }}</td></tr>{% endfor %}</tbody></table></div>
 {% else %}{% include 'records.html' with rows=pg %}{% endif %}
 {% endif %}
-{% if pg %}<nav class="pages" dir="ltr">{% if pg.has_previous %}<a href="?{% query page=pg.previous_page_number %}">←</a>{% endif %} {{ pg.number }} / {{ pg.paginator.num_pages }} {% if pg.has_next %}<a href="?{% query page=pg.next_page_number %}">→</a>{% endif %}</nav>{% endif %}
+{% endif %}{% if pg and not scenario %}<nav class="pages" dir="ltr">{% if pg.has_previous %}<a href="?{% query page=pg.previous_page_number %}">←</a>{% endif %} {{ pg.number }} / {{ pg.paginator.num_pages }} {% if pg.has_next %}<a href="?{% query page=pg.next_page_number %}">→</a>{% endif %}</nav>{% endif %}
 {% endblock %}
