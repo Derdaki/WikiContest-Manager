@@ -1,8 +1,15 @@
 """Anonymous HTTPS acceptance checks limited to the dedicated deployment."""
 
+import sys
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import requests
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from manager.oauth_registration import verified_redirect
 
 ORIGIN = "https://wikicontest-manager.toolforge.org"
 
@@ -40,12 +47,19 @@ def main():
                 == ("https", "meta.wikimedia.org", "/w/rest.php/oauth2/authorize"),
                 "authorization endpoint",
             )
-            query = parse_qs(redirect.query)
+            query = parse_qs(redirect.query, keep_blank_values=True)
+            verify(
+                not redirect.fragment and verified_redirect(query),
+                "OAuth consumer or callback mismatch",
+            )
             verify(
                 query.get("response_type") == ["code"]
                 and query.get("redirect_uri") == [ORIGIN + "/oauth/callback/"]
                 and query.get("code_challenge_method") == ["S256"]
-                and all(query.get(field) for field in ("client_id", "state", "code_challenge"))
+                and all(
+                    len(query.get(field, [])) == 1 and query[field][0]
+                    for field in ("state", "code_challenge")
+                )
                 and not {"client_secret", "code_verifier", "access_token"}.intersection(query),
                 "OAuth parameters",
             )

@@ -10,6 +10,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.timezone import now
 from django.views.decorators.http import require_POST
 
+from manager.oauth_registration import ready
+
 from . import presets
 from .access import authorize, independent, names
 from .forms import KINDS, Parser, Rules, Setup
@@ -41,7 +43,7 @@ def public(request, section="home"):
     return render(
         request,
         "public.html",
-        {"section": section, "login_ready": bool(settings.OAUTH_ID and settings.OAUTH_SECRET)},
+        {"section": section, "login_ready": ready(settings)},
     )
 
 

@@ -4,6 +4,7 @@ from django.db import connection
 from django.test import Client
 
 from contests.models import Contest, Revision
+from manager.oauth_registration import ready
 
 
 class Command(BaseCommand):
@@ -41,7 +42,10 @@ class Command(BaseCommand):
                 ):
                     raise CommandError("Draft isolation failed")
                 held += 1
-        ready = bool(settings.OAUTH_ID and settings.OAUTH_SECRET)
+        if not ready(settings):
+            raise CommandError(
+                "OAuth consumer missing or inconsistent with the registered application"
+            )
         self.stdout.write(
-            f"Security checks passed. Held drafts {held}, revisions {Revision.objects.count()}, OAuth configured {ready}"
+            f"Security checks passed. Held drafts {held}, revisions {Revision.objects.count()}, OAuth binding verified"
         )

@@ -20,6 +20,7 @@ from contests.wiki import iso
 
 @override_settings(
     ALLOWED_HOSTS=["testserver"],
+    HOST="testserver",
     SESSION_COOKIE_SECURE=True,
     CSRF_COOKIE_SECURE=True,
     CALLBACK="https://testserver/oauth/callback/",

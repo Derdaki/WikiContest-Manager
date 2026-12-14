@@ -16,6 +16,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_POST
 
+from manager.oauth_registration import ready
+
 from .models import Identity, Membership, Person
 from .parsing import key, normalize
 from .wiki import UA
@@ -43,7 +45,7 @@ class Guards:
 
 
 def begin(request):
-    if not settings.OAUTH_ID or not settings.OAUTH_SECRET:
+    if not ready(settings):
         return render(request, "login.html", status=503)
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(64)
@@ -79,6 +81,9 @@ def callback(request):
         or not secrets.compare_digest(saved[0].encode(), request.GET.get("state", "").encode())
     ):
         return HttpResponse(status=400)
+    if not ready(settings):
+        # Reject this obsolete flow and let session middleware persist state removal.
+        return render(request, "login.html", status=400)
     try:
         token = requests.post(
             BASE + "access_token",
