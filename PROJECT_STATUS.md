@@ -4,7 +4,18 @@
 
 [Production](https://wikicontest-manager.toolforge.org/) · [Analyze a contest](https://wikicontest-manager.toolforge.org/analyze/) · [Guided demo](https://wikicontest-manager.toolforge.org/demo/) · [Health](https://wikicontest-manager.toolforge.org/health/) · [العربية](docs/AR.md) · [English](docs/EN.md)
 
-## Concurrent reservations update
+## Current release · Advanced completion rules
+
+The dedicated Python 3.13 webservice runs [f5d9ab1](https://github.com/Derdaki/WikiContest-Manager/commit/f5d9ab15b095fb720420b5aee1edbc528c3be59e). The [organizer guide](docs/COMPLETION.md) includes scope precedence, examples, approval steps, evidence limits and scoring. [Français](docs/FR.md) · [Field and deployment checks](docs/VALIDATION.md)
+
+- The builder supports contest, type, section and article plans. Independent caps and section pools track simultaneous unfinished reservations. Expiry and manual release are configurable. The original protected simulations retain their separate behavior.
+- Histories use a strict predecessor and subsequent revisions. Profiles show current progress, qualifying evidence, actor deltas, unresolved periods and proposal ranges. Human acceptance and quality assessment remain separate from completion.
+- **267 tests passed**, including all 207 earlier tests. Dependency, lint, Django, migration, rollback and isolated MariaDB security checks passed. Both published static assets matched the tested files. HTTPS, health, the exact OAuth authorization redirect and two browser sizes passed after restarting only this webservice.
+- The encrypted pre-release archive restored 10,255 rows in SQLite and a separate MariaDB schema. The post-release capture restored 10,255 rows in SQLite. The database needed no schema change. All three scheduled jobs remain in place. The hosting CLI deprecation warning remains open.
+- Four contests remain drafts. There are no approved policies or materialized episodes. The original fixed cutoff is unchanged. The other requested analysis finished **870 of 870** title checks before deployment and remains partial at its original 14 December 2026, 12:36:45 UTC cutoff. Both held snapshots passed both simulations inside the live container. The deployment preserved 1,713 source revisions and 1,616 article evidence rows.
+- Attribution measures signed changes, with missing bot flags and uncertain reversals flagged for review. Word counts and direct reference fingerprints are estimates. Complex transclusions, hidden or moved histories, custom scoring systems and retained-text authorship can require manual adjudication. Testing used synthetic authenticated sessions and public read-only checks. No personal OAuth consent was initiated, no participant findings were published and no Wikimedia edits were made.
+
+## Earlier concurrent reservations update
 
 The private simulation now displays unfinished assignments, completions, remaining slot ranges, uncertain cases, and historical potential violations separately. The protected preset uses the first verified participant revision at 4,000 eligible bytes, excludes bot additions and checks development by separate task markers. Other contests can configure the minimum and calculation basis. The shared and separate scenarios remain private. See [counting rules](docs/RULES.md) and [validation](docs/VALIDATION.md).
 
@@ -25,7 +36,7 @@ Sign in with Wikimedia, enter a contest URL and limits, and choose Analyze conte
 
 ## Production verification and initial V2 rollout
 
-- The dedicated Python 3.13 webservice runs application revision [bf92904](https://github.com/Derdaki/WikiContest-Manager/commit/bf9290479527b9f84e577a86f3dbf88c694cff2f). The original pre-V2 revision was [31ba9cc](https://github.com/Derdaki/WikiContest-Manager/commit/31ba9ccf0fd3cc0f22140e4e4438c37bf7fa9233). The uWSGI buffer remains 16,384 bytes and request logging stays disabled.
+- The preceding release ran application revision [bf92904](https://github.com/Derdaki/WikiContest-Manager/commit/bf9290479527b9f84e577a86f3dbf88c694cff2f). The original pre-V2 revision was [31ba9cc](https://github.com/Derdaki/WikiContest-Manager/commit/31ba9ccf0fd3cc0f22140e4e4438c37bf7fa9233). The uWSGI buffer remains 16,384 bytes and request logging stays disabled.
 - Before rollout, an encrypted capture was restored to a temporary ToolsDB schema. Migration 0003, rollback to 0002 and reapplication passed. The production migration added two tables and all pre-existing model counts matched the fresh 9,660-row backup. After deployment a new encrypted capture passed isolated SQLite and MariaDB restore checks. Temporary schemas were removed.
 - At the initial V2 rollout all four existing contests remained drafts. One identity, three memberships, 1,660 source revisions and 1,346 article evidence rows were preserved. No live analysis requests, policy approvals or materialized episodes were introduced during deployment.
 - The five-minute sync completed at 12:25 UTC after deployment without advancing the held snapshot. Existing schedules remain in place for encrypted backup at 02:17 UTC and expired sessions at 02:40 UTC. Backup rotation is seven days after successful creation. Independent offsite recovery remains open.

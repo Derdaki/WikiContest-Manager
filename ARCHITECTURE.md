@@ -13,3 +13,7 @@ Django handles forms, sessions, CSRF and SQL persistence. Production uses MariaD
 8. API responses and exports use the same contest membership checks. Normalized facts and summaries stay private. In-process throttling is a backstop with per-process limits.
 
 Replays rebuild from compact deltas. The target is small and medium campaigns. Further indexing, timeline compaction and large-volume benchmarks are open. See [operations](docs/OPERATIONS.md) for visibility and erasure handling.
+
+## Completion analysis
+
+The builder validates closed data structures in Analysis.preferences.blueprint. Explicit approval copies the plan into Policy.config. The history reader stores compact measurement slices and continuation data in Article.facts. The queue determines the earliest observed reservation and required measurements per title across applicable configurations. A per-booking progress tracker consumes these observations during event replay. Source change, capacity, expiry, policy and decision events use a shared chronology. An index of bookings by title limits revision fan-out. Decisions bind to a specific booking and version. A volatile observation cutoff does not invalidate an acceptance by itself. No additional database tables or queue services are required. See [completion semantics](docs/COMPLETION.md).

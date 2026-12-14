@@ -1,5 +1,13 @@
 # Changelog
 
+## Configurable completion rules · 14 December 2026
+
+- Added a localized visual builder, private simulations, evidence notes and explicit approval for contest, category, section and article rules. A plan combines up to six distinct criteria using All or Any.
+- Added strict historical baselines, bounded revision checkpoints, participant and bot deltas, word estimates and reference fingerprints. Profiles link to the original, observed and qualifying evidence.
+- Added selected-section pools, manual confirmation, held slots, release decisions, rule-specific expiry and provisional scoring with a byte range, article maximum and human quality input.
+- Extended read-only rule discovery in Arabic, English and French. Kept both Arabic Great Contest scenarios protected. No production schema or schedule changes.
+- Added 60 tests, including Arabic browser checks. All 267 passed. See [validation](docs/VALIDATION.md) and [measurement limits](docs/COMPLETION.md).
+
 ## Concurrent reservation audit · 14 December 2026
 
 - Bound completion to the first qualifying historical revision. Added public edit-flag checks, separate size and signed author evidence, and conservative treatment of unresolved cases.

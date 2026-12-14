@@ -1,11 +1,13 @@
 # Rule engine
 
+See [completion plans, measurement definitions, examples and exception handling](COMPLETION.md). A matching advanced plan supplies its own complete release criteria and duration. Its capacity limits remain cumulative with all other applicable scopes. The simple options below remain available for other assignments.
+
 The rule editor submits bounded numbers, booleans and section names. The server constructs a closed dictionary. Unknown keys or unbounded values fail validation. There is no expression evaluator.
 
 - global counts distinct active participant and article pairs across every monitored reservation page. Blank or zero disables the limit. Each page contributes to one aggregate.
 - new and development are independent task caps. sections maps logical section names to positive limits. Multiple pages may share one section. The engine evaluates every enabled cap. The same participant can have simultaneous cases on independent caps.
 - expires is the default number of UTC hours since first observation. Optional expires_new and expires_development override that duration for each task. A blank override inherits the default and zero disables expiry for that kind. A new policy recomputes deadlines for existing assignments. Expired assignments still count unless release is true. Explicit completed, released, cancelled, invalid, pending and ambiguous states do not count. Missing evidence can make the observed total too low. No zero is a definitive finding with incomplete coverage.
-- registration adds a verification task for unidentified registration. repeat triggers an internal review reminder. points_new and points_development default to zero. Human acceptance on a completed reservation freezes the policy version and points. Ranking is provisional. No bonuses, attribution-based formulas, winner publication or automatic sanctions.
+- registration adds a verification task for unidentified registration. repeat triggers an internal review reminder. points_new and points_development default to zero. Human acceptance on a completed reservation freezes the policy version and points. Ranking is provisional. The advanced scoring proposal supports signed-byte steps and an independent quality assessment. Winner publication and automatic sanctions are disabled.
 - Each policy has a contest, version, effective instant, creator, method fixed in code and human evidence note. Initial approval explicitly applies from the contest start. Later saves use the current time. Changing the parser requires re-extraction. Simulations replace the policy in memory for the full period. They never persist adjudication.
 
 ## Protected simulations
@@ -36,4 +38,4 @@ In the protected simulation, the root revision must match the reserving account 
 
 The [reservation instructions](https://ar.wikipedia.org/w/index.php?oldid=78516987) describe separate capacities of three and two. The new article section discusses 48 hours and warnings, while special tasks have four days and different completion criteria. The general rules discuss a 4,000-byte threshold, a 20,000-byte ceiling for new article points, development-specific targets, exclusions and qualitative review. These are not one generic deadline or scoring formula. The importer enables none of them. Compare uses only the two capacity interpretations and the same extracted states. No expiry, warnings, eligibility or scoring is implied.
 
-To add a rule, extend checked(), the typed form, translations, evidence schema and replay evaluation together. Include version-boundary, disabled, missing-evidence and non-mutating simulation tests.
+To implement a new measurement beyond the built-in choices, extend checked(), the typed form, translations, evidence schema and replay evaluation together. Include version-boundary, disabled, missing-evidence and non-mutating simulation tests.

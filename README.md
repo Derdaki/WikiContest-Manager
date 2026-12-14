@@ -12,6 +12,12 @@ V2 lets an organizer sign in with Wikimedia, enter a contest page and limits, an
 
 [Wikimedia OAuth](docs/OAUTH.md) identifies the account. Roles are per contest. The [published Arabic Great Contest rules](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguish new articles from development. This contest remains protected in draft. A shared limit of three and separate limits of three and two are private simulations pending independent confirmation.
 
+## Configure completion
+
+Open **Settings → Completion rules** in an idle, unprotected draft. Choose a contest default, category, section or individual article. Combine size, whole-page growth, participant net bytes, percentage growth, words, added sources, a list marker or independent confirmation. Inspect the historical baseline and progress before approving a version. Capacity limits, expiry, manual release and provisional scoring are separate controls.
+
+[Worked examples and limitations](docs/COMPLETION.md) · [العربية](docs/AR.md) · [English](docs/EN.md) · [Français](docs/FR.md) · [Verification report](docs/VALIDATION.md)
+
 ## Start locally
 
 ```sh

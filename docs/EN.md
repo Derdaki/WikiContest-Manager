@@ -26,6 +26,12 @@ In other contests, choose the byte threshold and calculation under optional setu
 
 ## Approval is separate
 
-Inspect each suggestion against its linked revision. A blank deadline inherits its default and zero disables it. The Great Contest stays protected. Compare a shared cap of three against three new and two development slots. Neither interpretation is approved. Leave the fixed validation snapshot untouched when exploring a newer cutoff in a separate draft.
+Inspect each suggestion against its linked revision. In the simple rule form a blank task-specific deadline inherits its default and zero disables it. The Great Contest stays protected. Compare a shared cap of three against three new and two development slots. Neither interpretation is approved. Leave the fixed validation snapshot untouched when exploring a newer cutoff in a separate draft.
 
 For other contests, an independent organizer records authorization evidence and confirms the policy. Refresh history, check gaps and classifications, then explicitly activate in Data quality. Approved sources refresh when due. Read notifications for changed rules and uncertain discoveries. Reviewers cannot adjudicate their own evidence. Warnings require prior confirmation. Appeals are private when enabled. No action edits Wikipedia or sends sanctions.
+
+## Build completion rules
+
+Open **Settings → Completion rules** on an idle, unprotected draft. Choose the scope, measurement, threshold, deadline, release behavior and evidence. Use **Additional conditions** for All or Any. Article overrides section, section overrides category and category overrides contest. A plan with a blank deadline has no expiry. Independent caps still apply together. Use pools to share one cap across named sections.
+
+Save the draft, refresh analysis and inspect the progress and diffs in a profile. A 5,000-byte increase in page size might include just 3,000 participant bytes. Check whether the rule measures the entire page or the participant's edits. Estimated words and references require inspection. Reviewers record a reason for manual completion or release and refresh to apply it. Scoring proposals remain provisional until an independent review. See [worked examples, versioning, limitations and scoring](COMPLETION.md).

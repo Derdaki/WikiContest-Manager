@@ -19,3 +19,9 @@ Supported query fields include q, page, person, state, kind, source (page ID), f
 GET /export/1/reservation.xlsx uses the same filters. Suffixes include csv, xlsx, json and wiki. JSON remains paginated. Other exports require at most 10,000 rows. Printable HTML uses the current browser view. Spreadsheet values are protected against formula prefixes. Rule evidence notes may be sensitive. Keep exports private.
 
 GET /health/ runs a database probe and returns status ok or HTTP 503. It does not certify current synchronization, source coverage or OAuth availability.
+
+## Completion evidence
+
+The private reservation data object may carry rule, rule_version, checks, original_size, baseline_rid, baseline_at, observed_size, size_rid, participant_net, other_bytes, bot_bytes, unattributed_bytes, recent_edits, qualification_checks, completion_at, uncertain_periods and score_range. An unknown observation or remaining amount is null. A held task still occupies capacity. The proof_key binds a decision to an assignment and rule. It grants no permissions.
+
+Organizer-only scenario=configured applies the private saved plan to the current snapshot in memory. JSON, CSV and XLSX scenario metadata include the configuration and cutoff. The authenticated HTML builder at /c/&lt;id&gt;/builder/ requires a CSRF-protected POST, current configuration revision and independent organizer privileges to change a rule. There is no public write API.

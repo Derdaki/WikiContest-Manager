@@ -128,3 +128,7 @@ toolforge jobs run wcm-sessions --image python3.13 --command "$run clearsessions
 The existing schedule picks up explicit private requests as well as approved active refreshes. No separate queue server is needed. The protected Great Contest has no automatic monitoring or approved policy. Do not schedule explicit maintenance backfills for it.
 
 From the development environment run python ops/https_check.py and python ops/browser_check.py. The browser check uses Playwright and WCM_BROWSER or its installed Chromium. Recheck the database counts after restart and inspect only private, redacted logs. See [recovery and troubleshooting](docs/OPERATIONS.md).
+
+## Completion rules release
+
+No schema changes, dependency changes, additional credentials or new periodic jobs are needed for the completion builder. Confirm the private builder redirects anonymous requests to sign-in. Compare deployed site.js and site.css with the checkout after collecting static files. Check both protected scenarios in read-only mode and verify saved analysis cutoffs before and after rollout. See the [rollback caveat for advanced JSON policies](docs/OPERATIONS.md).

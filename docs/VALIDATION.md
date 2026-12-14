@@ -57,3 +57,19 @@ The replay yielded histories with observed peaks zero, one, three and above thre
 ## Additional formats
 
 The [2026 environment contest](https://ar.wikipedia.org/w/index.php?oldid=78147747) returned 24 participant rows using table 1, user column 2 and an example exclusion. Multiple submission links in another column are not separate bookings. The [Cedar contest](https://ar.wikipedia.org/w/index.php?oldid=65792726) returned 52 rows using a separate مشترك template with مستخدم and حالة. A provisional numeric marker 1 matched 51 rows. Its meaning requires organizer confirmation. These are registration smoke tests only. Neither contest has a validated end-to-end scoring or reservation policy here.
+
+## Advanced completion release · 14 December 2026
+
+All 267 tests passed with Chromium enabled. The 207 pre-existing tests remain unchanged. The 60 additions cover measurement thresholds, growth, contributions by several actors, ambiguity, version boundaries, section pools, cancellation, expiry, release, private queue isolation, scoring, permissions and responsive Arabic controls. The per-test cache isolates the rate-limit counter across synthetic accounts with reused database IDs. Another test verifies that request 91 within one minute is rejected.
+
+### Public data, private simulation
+
+- Compared the strict predecessor and five subsequent public revisions for each of [Earth](https://en.wikipedia.org/wiki/Earth), [Paris](https://fr.wikipedia.org/wiki/Paris) and [المغرب](https://ar.wikipedia.org/wiki/المغرب). All three predecessors and fifteen subsequent observations matched. The reader obtained word estimates for fifteen and matched public edit flags for thirteen. Two absent flags remained unknown. These samples do not validate retained authorship or language-wide word accuracy.
+- On Earth, a text run resumed after ten revisions, matched a direct twelve-revision query and extended the cached history to thirteen. The first qualifying whole-page growth timestamp for a synthetic booking matched an independent calculation from the public lengths. No official policy or participant finding was created.
+- The [English WikiCup scoring page](https://en.wikipedia.org/w/index.php?oldid=1365087562) yielded size and duration candidates. The [French Wikiconcours page](https://fr.wikipedia.org/w/index.php?oldid=225425241) yielded a duration candidate. These pages illustrate why an elapsed time in a rule page cannot automatically become a reservation deadline. The [Arabic reservation instructions](https://ar.wikipedia.org/w/index.php?oldid=78516987) yielded separate caps, durations and a size threshold. The two registration samples above yielded no rule proposals. None of these candidate sets was adopted.
+
+### Operational verification
+
+The pre-release encrypted archive restored 10,255 rows in isolated SQLite and MariaDB. A separate temporary MariaDB schema passed migration, rollback to 0002 and migration forward to 0003. The rehearsal exercised five roles, private exports, CSRF rejection, self-review denial and saving an Arabic draft without adopting a policy. Production required no migration. Both protected drafts passed both capacity replays with read-only database access in the running webservice. A synthetic development replay inside that runtime held the slot at 25,000 bytes and released it at 27,000.
+
+Public HTTPS checks covered health, protected redirects, the authorization endpoint, exact registered public client and callback, PKCE, and rejection of an incomplete callback. Browser checks covered Arabic RTL, English, French, cookies and both demo scenarios at mobile and desktop widths. Authenticated UI tests used isolated synthetic sessions. No new personal OAuth consent exchange or provider-side secret rotation was performed.
