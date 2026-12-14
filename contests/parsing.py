@@ -203,7 +203,9 @@ def tables(text, cfg, reg):
                 i = int(cfg.get(k) or default)
                 return cells[i - 1] if 0 < i <= len(cells) else ""
 
-            if cfg.get("skip_example") and "مثال" in read("user", 2):
+            if cfg.get("skip_example") and re.search(
+                r"\(\s*(?:مثال|example|exemple)\s*\)\s*$", read("user", 2), re.IGNORECASE
+            ):
                 continue
             yield row(
                 read("article", 1), read("user", 2), read("status", 0), read("date", 0), cfg, reg

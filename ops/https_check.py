@@ -26,6 +26,11 @@ def main():
         "/",
         "/health/",
         "/info/guide/",
+        "/demo/",
+        "/demo/?mode=separate",
+        "/analyze/",
+        "/c/1/progress/",
+        "/c/1/configuration/",
         "/info/privacy/",
         "/static/codex.css",
         "/static/site.css",
@@ -90,13 +95,18 @@ def main():
                 and protected.headers.get("Location", "").startswith("/login/"),
                 "Private route after denial",
             )
-        elif path.startswith(("/contests/", "/c/", "/api/", "/export/")):
+        elif path.startswith(("/analyze/", "/contests/", "/c/", "/api/", "/export/")):
             loc = urlsplit(r.headers.get("Location", ""))
             verify(r.status_code == 302 and not loc.netloc and loc.path == "/login/", path)
         elif path == "/oauth/callback/":
             verify(r.status_code == 400, path)
         else:
             verify(r.status_code == 200 and r.content, path)
+        if path.startswith("/demo/"):
+            verify(
+                r.text.count('class="evidence"') == (0 if "separate" in path else 2),
+                "Demo scenario",
+            )
         if path == "/health/":
             verify(r.json() == {"status": "ok"}, "database health")
         if path == "/":

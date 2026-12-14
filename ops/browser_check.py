@@ -24,6 +24,15 @@ def main():
             assert page.locator("#sum").text_content() == "1 + 2 = 3 ≤ 3"
             page.click("#theme")
             assert "dark" in page.locator("html").get_attribute("class")
+            page.click('a[href="/demo/"]')
+            page.wait_for_url("**/demo/")
+            assert page.locator(".evidence").count() == 2
+            page.locator(".evidence > summary").first.click()
+            assert page.locator(".evidence[open] .entry").first.is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            page.click('a[href="?mode=separate"]')
+            page.wait_for_url("**/demo/?mode=separate")
+            assert page.locator(".evidence").count() == 0
             page.click('a[href="/language/en/"]')
             page.wait_for_selector("html[lang=en]")
             assert page.locator("html").get_attribute("dir") == "ltr"
@@ -40,7 +49,11 @@ def main():
             page.wait_for_selector("html[lang=fr]")
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
             assert not errors
-            print(width, height, "RTL, calculator, theme, EN/FR, secure session passed")
+            print(
+                width,
+                height,
+                "RTL, calculator, theme, demo evidence and both limits, EN/FR, secure session passed",
+            )
             page.context.close()
         browser.close()
 

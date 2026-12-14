@@ -3,6 +3,15 @@ root.classList.toggle("dark",localStorage.getItem("theme")==="dark"||(!localStor
 document.querySelector("#theme").onclick=()=>localStorage.setItem("theme",root.classList.toggle("dark")?"dark":"light");
 for(const btn of document.querySelectorAll("button:not(.primary)"))btn.classList.add("cdx-button");
 document.querySelector("#print")?.addEventListener("click",()=>window.print());
+let expandedForPrint=[];
+window.addEventListener("beforeprint",()=>{
+ expandedForPrint=Array.from(document.querySelectorAll(".evidence:not([open]),.timeline details:not([open])"));
+ for(const panel of expandedForPrint)panel.open=true;
+});
+window.addEventListener("afterprint",()=>{
+ for(const panel of expandedForPrint)panel.open=false;
+ expandedForPrint=[];
+});
 const find=document.querySelector("#find");
 const excluded=document.querySelector("#show-hidden");
 const selectAll=document.querySelector("#select-visible");
@@ -17,7 +26,7 @@ function filterSources(){
 find?.addEventListener("input",filterSources);
 excluded?.addEventListener("change",filterSources);
 selectAll?.addEventListener("change",()=>{
- for(const box of document.querySelectorAll(".branch:not([hidden]) input"))box.checked=selectAll.checked;
+ for(const box of document.querySelectorAll(".branch:not([hidden]) input[type=checkbox]"))box.checked=selectAll.checked;
 });
 const queue=document.querySelector("[data-poll]");
 if(queue){

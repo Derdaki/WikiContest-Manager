@@ -77,7 +77,9 @@ def preliminary(c, title):
         return "support", "template_page"
     if re.search(r"/(?:doc|documentation|شرح|توثيق|أرشيف|archive|sandbox|ملعب)(/|$)", t):
         return "support", "documentation"
-    if re.search(REPORT, t):
+    if re.search(REPORT, t) or re.search(
+        r"/(?:participants?|المشاركون|المشاركين|المتسابقون)/[^/]+$", t
+    ):
         return "submission", "individual"
     if re.search(r"/(?:نتائج|النتائج|الفائزون|results?|résultats|winners?)(?:/|$)", t):
         return "results", "results"
@@ -93,8 +95,6 @@ def preliminary(c, title):
         return "rules", "rules"
     if re.search(RULE, t.split("/")[-1]):
         return "rules", "rules"
-    if re.search(r"/(?:participants?|المشاركون|المشاركين|المتسابقون)/[^/]+$", t):
-        return "submission", "individual"
     return None, "inspect"
 
 
@@ -139,6 +139,8 @@ def infer(title, body):
     for cfg in adapters:
         task = "registration" if reg and "article" not in cfg else kind
         cfg.update(open_slots=True, blank="active")
+        if task == "registration" and cfg["mode"] == "table":
+            cfg["skip_example"] = True
         if task == "registration" and "status" in cfg:
             # Do not infer that a numeric or unfamiliar status is accepted.
             for value in ("مقبول", "accepted", "Accepted", "accepté"):

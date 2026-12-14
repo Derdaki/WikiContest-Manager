@@ -73,6 +73,7 @@ class Parser(forms.Form):
     status = forms.CharField(required=False, max_length=90)
     accepted = forms.CharField(required=False, max_length=90)
     min_bytes = forms.IntegerField(min_value=0, max_value=1000000, required=False)
+    skip_example = forms.BooleanField(required=False)
     open_slots = forms.BooleanField(required=False)
     blank = forms.ChoiceField(
         choices=[("active", "Active"), ("ambiguous", "Review")], required=False

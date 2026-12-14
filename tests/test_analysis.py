@@ -259,6 +259,12 @@ def test_other_formats():
     assert infer("Projet:Concours/Inscriptions", "* [[Utilisateur:Ada]]")[0] == "registration"
     assert infer("Wikipedia:Test/Reservations", "unknown")[0] == "pending"
     assert infer("Wikipedia:Competition", "plain text")[0] == "support"
+    from contests.parsing import extract
+
+    rows = "{|\n! رقم !! المشارك\n|-\n| 0 || {{مس|تجربة}} (مثال)\n|-\n| 1 || {{مس|مثال آخر}}\n|}"
+    kind, cfg, _ = infer("ويكيبيديا:مسابقة/المشاركون", rows)
+    assert kind == "registration"
+    assert [r["user"] for r in extract(rows, cfg, kind)] == ["مثال آخر"]
     c = Contest(host="ar.wikipedia.org", roots=[ROOT], rules_title=RULES)
     for title, kind in [
         (DEV, "development"),
@@ -266,6 +272,7 @@ def test_other_formats():
         (RULES, "rules"),
         (LISTS[0], "new"),
         (ROOT + "/تقارير/اسم", "submission"),
+        (REG + "/مثال", "submission"),
     ]:
         assert preliminary(c, title)[0] == kind
 

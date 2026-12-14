@@ -82,6 +82,7 @@ article|المقالة|Article|Article
 user|المشارك|Participant|Participant
 status|الحالة|Status|État
 date|التاريخ|Date|Date
+skip_example|استبعاد الصفوف المعلّمة صراحة بأنها أمثلة|Skip explicitly marked example rows|Ignorer les lignes marquées comme exemples
 accepted|قيمة التسجيل المقبول|Accepted registration marker|Valeur acceptée
 min_bytes|حجم الإنجاز بالبايت|Completion threshold in bytes|Seuil en octets
 open_slots|تجاهل الخانات الشاغرة وعلامات الاستفهام|Skip vacant and question-mark slots|Ignorer les places libres et les points d’interrogation

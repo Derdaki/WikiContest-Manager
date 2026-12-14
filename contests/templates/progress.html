@@ -9,6 +9,7 @@
 {% elif not c.synced %}<p>{{ t.no_data }}</p>{% endif %}
 {% if stats.total %}<progress value="{{ stats.checked }}" max="{{ stats.total }}" aria-label="{{ t.articles }}"></progress>
 <div class="metrics" aria-live="polite"><span>{{ t.total_articles }} <b data-progress="total">{{ stats.total }}</b></span><span>{{ t.checked }} <b data-progress="checked">{{ stats.checked }}</b></span><span>{{ t.waiting }} <b data-progress="remaining">{{ stats.remaining }}</b></span><span>{{ t.failed_checks }} <b data-progress="failed">{{ stats.failed }}</b></span></div>{% endif %}
+{% if unresolved and edit %}<p><a href="/c/{{ c.pk }}/sources/">{{ t.uncertain }} · {{ unresolved }}</a></p>{% endif %}
 {% if c.synced %}<p>{{ t.synced }} <bdi>{{ c.synced|date:"Y-m-d H:i" }} UTC</bdi> · {{ c.coverage|label:t }}</p>
 {% if c.quality.unverified %}<p><a href="../issue/">{{ t.human_review }} · {{ c.quality.human_review|default_if_none:"…" }}</a> · {{ t.waiting }} {{ c.quality.awaiting_checks|default_if_none:"…" }} </p>{% endif %}
 {% if c.coverage != 'sufficient' %}<p>{{ t.notice }}</p>{% endif %}{% endif %}
