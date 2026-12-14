@@ -13,7 +13,9 @@ python manage.py migrate --check
 python manage.py check_deployment
 ```
 
-The periodic sync runs every five minutes for due active or queued contests. A held Great Contest is always skipped by that schedule. A draft can be explicitly backfilled with a maintainer command, which changes its cutoff. Preserve the historical snapshot unless a replacement is authorized. Inspect job logs privately. Unrelated tools and services must remain untouched.
+Every five minutes wcm-sync picks up organizer-requested private analyses and due approved contests. Idle drafts, paused requests and cancelled requests receive no automatic refresh. A protected Great Contest draft accepts explicit private analysis only. Keep the original fixed-cutoff copy untouched. For fresh evidence, create a separate draft. Inspect job logs privately. Unrelated services must remain untouched.
+
+In Overview, check discovery, classification, revision progress, total titles, successful checks, waiting checks, failed checks and separate human review counts. A run uses one cutoff. Pause and resume preserve it. Cancel ends the request and leaves durable checkpoints. Retry reopens failed work. Refresh requests a new cutoff. Backoff retries happen at most four times with increasing waits and respect a longer Retry-After. Persistent issues require review. An HTTP 200 on health does not certify completion.
 
 ## Inspect or trigger a job
 
@@ -60,7 +62,7 @@ python manage.py archive_db --check "$file"
 python manage.py archive_db --check "$file" --mariadb
 ```
 
-The MariaDB rehearsal creates a randomly named, previously nonexistent schema under the dedicated ToolsDB prefix. It migrates, restores the archive, checks constraints and compares model counts. It removes only the schema it just created. The deployment rehearsal restored 4,413 rows in SQLite and MariaDB. The live database was unchanged. If interrupted, check for an orphaned drill schema and verify its identity before cleanup.
+The MariaDB rehearsal creates a randomly named, previously nonexistent schema under the dedicated ToolsDB prefix. It migrates, restores the archive, checks constraints and compares model counts. It removes only its own temporary database. The V2 drill restored 9,660 application rows. Check for orphaned rehearsal schemas after any interruption.
 
 For a real recovery, run the following only after confirming the desired backup and sufficient storage. It retains the newly created database and prints its name. The service continues using the original database.
 
@@ -78,6 +80,6 @@ Record git rev-parse HEAD and showmigrations before upgrading. Coordinate a main
 
 - Login 503 means the OAuth client is unavailable. Follow [registration](OAUTH.md). Check callback, proxy and clock without printing credentials or authorization codes.
 - HTTP 403 can indicate CSRF failure, missing permissions, a conflict of interest, draft hold, an active lease or incomplete evidence. Technical administration grants no contest role.
-- After a worker interruption, per-source checkpoints allow resumption. Verify the prior worker stopped before retrying after the 30-minute lease. Review failed runs and configure source corrections before backfill.
+- A V2 worker has an eight-minute renewable contest lease and a request generation. After interruption the scheduler can reclaim expired work. The legacy explicit maintenance command has a separate 30-minute lease. Do not run competing explicit backfills. The scheduler checks state at checkpoints.
 - Monitor stale evidence, visibility and failed verification. The verify_history command checks public source revision IDs. It can purge hidden checkpoints and invalidate derived records. Recheck article evidence separately. Expire stale exports and affected backups after legitimate deletion requests.
 - The 02:40 UTC session job clears expired sessions. Define contest-specific evidence and appeal retention before accepting participants. Archive status retains history. No scheduled removal of old appeals or contest history is enabled.

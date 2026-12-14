@@ -1,5 +1,7 @@
 # Privacy
 
+V2 stores job checkpoints, source classifications, small preview samples and candidate rule snippets with revision references. Personal setup templates include source titles and parser choices. Templates, private simulations and downloadable evidence are restricted to authorized users. Private simulation episodes are computed on demand. The public demonstration uses invented examples. Cancelling a request stops future processing of that request and retains saved checkpoints. Contact the maintainer to remove stored templates or contest data.
+
 This independent community tool stores Wikimedia OAuth subjects and public account names, prior names observed at login, contest roles and configuration, public page and revision identifiers, timestamped assignment changes, public article size evidence, decisions and private correction requests. Public information can still be sensitive in aggregate. No Wikimedia password is requested. OAuth tokens are used for the profile exchange only. No private wiki logs or linkage of anonymous persons is attempted.
 
 Session cookies are necessary. Theme preference uses browser storage. No third-party analytics are embedded. Authorized members see their contest dashboards. Reviewers and organizers can access restricted evidence and reports. Appeals are limited to the applicant and authorized decision makers. Platform administration grants no editorial role. Operations staff with database access must keep data private.

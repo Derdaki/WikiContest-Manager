@@ -10,7 +10,7 @@ The rule editor submits bounded numbers, booleans and section names. The server 
 
 ## Protected simulations
 
-For the Arabic Great Contest, the worker skips scheduled monitoring and the server blocks queuing, activation, policy approval and enabling appeals. The two rule shortcuts simulate a shared three or separate three new and two development. They use the same fixed evidence and keep deadlines and auto-release off. To explore time rules separately, simulate 48 hours for new articles and 96 for development. Time limits need a separate decision about whether a slot is freed only after an explicit removal. Rule extraction offers candidates only.
+The Arabic Great Contest allows organizer-requested private history in draft. Automatic monitoring, approval, activation and appeals remain blocked. Compare a shared three against three new and two development slots on the same snapshot. Both shortcuts omit automatic release and deadlines. Simulate 48 and 96 hours separately if needed. The organizer must determine when slots are released. Each suggestion includes a public revision link. No suggestion authorizes enforcement.
 
 ## Replay
 

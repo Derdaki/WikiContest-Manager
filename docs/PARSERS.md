@@ -1,5 +1,11 @@
 # Parser adapters
 
+## Automatic setup
+
+Start with Analyze contest. The detector applies recognized Arabic source roles, separates participant reports and hides support pages by default. It checks titles, headings, templates, table headers and linked list rows. It can map common Arabic, English and French article, participant, date and status labels. It recognizes familiar markers and excludes explicitly marked example rows from detected registration tables. It does not expand Lua or infer every custom template.
+
+A source preview explains the match and shows up to two example articles with states. Classification uncertainty leaves the source pending. Check an unfamiliar registration status against the public page before saving the acceptance marker. Use bulk exclusion for irrelevant material. Manual settings remain available under Advanced. Rule text is a proposal for review and cannot activate a policy. Article-history checks require a size criterion. Other formats use explicit status evidence where available.
+
 The registry in contests/parsing.py maps a mode to a function of source text, validated settings and a registration flag. Yield records with user, article, state, optional signed timestamp and diagnostics. A vacant slot is explicitly skipped only in open-slot mode. Invalid rows must surface as issues. Confidence 1 means structurally recognized and 0 requires inspection. These values are not probabilities.
 
 - Table uses mwparserfromhell row and cell tags. Choose a 1-based table and 1-based article, user, status and timestamp columns. Header rows are ignored. Development uses table 1, columns 2, 7 and 8. Blank status requires review.

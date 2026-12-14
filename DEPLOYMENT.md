@@ -22,6 +22,14 @@ toolforge jobs list
 
 Never run a service-wide cleanup or use a different tool account. Check [Toolforge accounts](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Tool_Accounts) and [Python hosting](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Web/Python) before provisioning.
 
+## Upgrade an existing deployment to V2
+
+1. Verify a clean working tree and record its full commit privately. Check no competing worker or schema migration is running. Trigger wcm-backup and verify its encrypted restore report before proceeding.
+2. Stage the incoming git archive privately. Check its checksum, dependencies and deployment settings. Use a new exclusive ToolsDB schema for restore, migration 0003, rollback to 0002 and reapplication. Check foreign keys, counts, protected draft holds, role boundaries and both private replays. Delete only the isolated schema that the drill created.
+3. Migration 0003 adds Analysis and SavedSetup without changing existing tables. Verify the plan and migrate from the tested code in the dedicated Python runtime. Compare model counts with the backup. Check the OAuth binding with python manage.py check_deployment. Fast-forward the live checkout to the verified commit and collect static assets.
+4. Restart only the dedicated webservice. Verify /health/, both /demo/ variants, protected routes, security headers and a fresh /login/ redirect without following it. Check schedules, draft states and a new encrypted backup. No credentials change during a normal update.
+5. For code rollback, preserve new data and pause queue work first. A compatible earlier revision can ignore the additive tables. Keep the OAuth binding guard in any fallback. Reversing 0003 drops the queue and templates, so use that rehearsal only in isolation. See [operations](docs/OPERATIONS.md).
+
 ## Existing installation
 
 The initial clone used https://github.com/Derdaki/WikiContest-Manager.git and branch main. These one-time commands assume a fresh dedicated home and stop if a checkout already exists.
@@ -34,7 +42,7 @@ umask 077
 test ! -e www/python/src || exit 1
 mkdir -p www/python private/backups
 git clone https://github.com/Derdaki/WikiContest-Manager.git www/python/src
-printf '[uwsgi]\ndisable-logging = true\nlog-5xx = false\n' > www/python/uwsgi.ini
+printf '[uwsgi]\nbuffer-size = 16384\ndisable-logging = true\nlog-5xx = false\n' > www/python/uwsgi.ini
 toolforge envvars create WCM_HOST wikicontest-manager.toolforge.org
 toolforge envvars create WCM_PRODUCTION 1
 printf '%s\n' 'Enter the signing key at the hidden prompt'
@@ -91,7 +99,7 @@ git -C "$HOME/www/python/src" merge --ff-only origin/main
 toolforge webservice python3.13 shell
 ```
 
-The runtime imports app from src/app.py. The uWSGI configuration in www/python/uwsgi.ini disables request logging to reduce callback exposure. The service was started with toolforge webservice python3.13 start. For an update use only the dedicated account and run the following from the bastion.
+The runtime imports app from src/app.py. Preserve buffer-size = 16384, disable-logging = true and log-5xx = false in www/python/uwsgi.ini. Never print callback query strings, Secrets or environment dumps. The initial service used toolforge webservice python3.13 start. For an update use only the dedicated account and run the following from the bastion.
 
 ```sh
 test "$(id -un)" = tools.wikicontest-manager || exit 1
@@ -117,6 +125,6 @@ toolforge jobs run wcm-backup --image python3.13 --command "$run archive_db" --s
 toolforge jobs run wcm-sessions --image python3.13 --command "$run clearsessions" --schedule "40 2 * * *" --timeout 300 --retry 1
 ```
 
-The worker skips drafts. The Arabic contest is held for simulations and has no active policy. The private import contains only the fixed-cutoff contest, source, normalized revision and article evidence. Derived records were rebuilt in MariaDB. No authentication records or decisions were imported. Do not schedule explicit backfills for this contest.
+The existing schedule picks up explicit private requests as well as approved active refreshes. No separate queue server is needed. The protected Great Contest has no automatic monitoring or approved policy. Do not schedule explicit maintenance backfills for it.
 
 From the development environment run python ops/https_check.py and python ops/browser_check.py. The browser check uses Playwright and WCM_BROWSER or its installed Chromium. Recheck the database counts after restart and inspect only private, redacted logs. See [recovery and troubleshooting](docs/OPERATIONS.md).

@@ -2,7 +2,13 @@
 
 Use a Wikimedia-authenticated same-origin browser session. Anonymous requests redirect to login. Unrelated accounts receive 404. Insufficient roles receive 403. An in-process budget of 90 protected API or POST requests per minute per identity applies. There is no bearer-token endpoint.
 
-GET /api/v1/1/people/ returns meta, total, page, pages and rows. The numeric segment is the contest ID. The page length is 100. Other resources are reservation, event, episode, issue, quality, scores, config and decisions. Viewer membership allows dashboards only. Reviewers can export contest data. Only organizers and owners may export config or decisions. The config export contains reviewed source titles and parser settings. Review it for identifying material before sharing. No automatic JSON import is supported.
+GET /api/v1/1/people/ returns meta, total, page, pages and rows. Replace 1 with the contest ID. Pages hold 100 rows. Other resources include reservation, event, episode, issue, quality, scores, config and decisions. Viewers have dashboard access only. Reviewers can export regular reports. Config, decisions and private simulated episodes require owner or organizer membership.
+
+GET /c/1/progress/ returns state, phase, next eligible run, source progress and article counts to members. CSRF-protected POST /c/1/analysis/ accepts only start, pause, resume, cancel and retry. No command text or arbitrary endpoints are accepted.
+
+GET /c/1/configuration/ exports a schema 2 setup. POST to the same path saves a private template. Import via /analyze/ validates allowed fields, project URLs, dates, source scope, adapters and limit ranges, then queues a new private draft. Legacy /api/v1/1/config/ is a reference report.
+
+GET /api/v1/1/episode/?scenario=combined and GET /export/1/episode.xlsx?scenario=separate use private, transient scenarios when available. The configured scenario uses proposed limits. Filtering supports person and q. No review decision or notice is created. Spreadsheet and JSON metadata label simulations. The standard episode resource contains materialized policy records only.
 
 GET /api/v1/1/scores/ returns provisional totals for accepted work. The metadata indicates whether scoring is enabled. Each decision retains the policy points at approval. GET /export/1/scores.xlsx and /export/1/scores.csv require reviewer, organizer or owner membership. Evidence fields on reservations include a reason for pending checks, the qualifying revision and size when available, and the prior root revision for pre-contest history. The quality dashboard links to historical anomalies separately.
 

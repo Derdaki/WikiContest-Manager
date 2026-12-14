@@ -1,5 +1,13 @@
 # Changelog
 
+## V2 organizer workflow · 14 December 2026
+
+- Added one-click analysis, source detection, private templates, validated setup import, bulk actions and an Arabic-first six-area dashboard.
+- Added a per-contest queue, resumable verification batches, explicit waiting and review counts, and approved refreshes on the existing scheduler.
+- Added private comparisons with evidence, profiles, timelines, exports, human review and a public synthetic guide.
+- Bound production OAuth redirects to the registered public consumer. Added regression tests for exchanged fields and live redirect verification.
+- Added migration 0003 with two new tables and support for older encrypted archives. Preserved the protected draft hold.
+
 ## 0.2.0 Toolforge public preview · 13 December 2026
 
 - Deployed the existing application on the dedicated Toolforge account. Fixed the WSGI callable, configured MariaDB and scheduled sync, encrypted backups and expired-session cleanup.

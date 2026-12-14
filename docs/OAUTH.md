@@ -26,7 +26,9 @@ The maintainer must accept any applicable terms personally. Store both returned 
 
 For any exposed secret, use the existing consumer's management page on Meta to reset the key before deployment. Save the newly issued secret privately. Never test or deploy the previous value. Consumer registration, approval for other accounts and successful authentication are separate milestones.
 
-Use a private interactive SSH terminal. The [Toolforge environment variable commands](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Envvars) accept hidden input but can print the resulting values. Suppress command output and type each credential only at its own hidden prompt. Stop on any failure. For secret-only rotation, skip the ID step.
+The production client has already been registered and its public identifier verified against Meta. A SHA-256 digest of that public ID is pinned to the dedicated hostname in manager/oauth_registration.py. A mismatched identifier, exchanged fields, duplicate values or wrong callback disables login before redirection. The callback checks configuration again. No client secret is hashed into the repository.
+
+Use a private interactive SSH terminal for rotation. Keep the verified ID in place. The [Toolforge environment variable commands](https://wikitech.wikimedia.org/wiki/Help:Toolforge/Envvars) can display the resulting value. Disable tracing and suppress output. Enter only a newly issued secret after invalidating the exposed value on Meta.
 
 ```sh
 ssh derdakiilias@login.toolforge.org
@@ -34,12 +36,15 @@ become wikicontest-manager
 test "$(id -un)" = tools.wikicontest-manager || exit 1
 test "$HOME" = /data/project/wikicontest-manager || exit 1
 test -t 0 || exit 1
-printf '%s\n' 'Enter the client ID in the hidden prompt and press Enter'
-toolforge envvars create WCM_OAUTH_ID >/dev/null 2>&1 || exit 1
-printf '%s\n' 'Enter only the replacement secret in the hidden prompt and press Enter'
+set +x
+printf '%s\n' 'Enter the newly issued secret at the hidden prompt'
 toolforge envvars create WCM_OAUTH_SECRET >/dev/null 2>&1 || exit 1
 toolforge webservice python3.13 restart
 ```
+
+For a new consumer only, verify its public ID and exact callback against the registration first. Update the public binding and its tests through review. Provision WCM_OAUTH_ID separately at a hidden prompt. Never put either credential on a command line. Do not append a newline to a value provided through stdin. Preserve the 16,384-byte uWSGI buffer and request logging suppression.
+
+Run python manage.py check_deployment inside the Python runtime. Then run python ops/https_check.py from the development checkout. It parses a fresh redirect without following it, checks the public registration binding, endpoint, callback and PKCE, and checks a denied callback. Never log Location headers, raw requests, process environments, cookies or query strings. A correct redirect alone cannot verify that Meta invalidated the previous secret.
 
 Open [sign-in](https://wikicontest-manager.toolforge.org/login/). Check the consent screen, approve only identity, verify the return to My contests, sign out and repeat. Test a denial and a second unrelated account. No role is automatic. The numeric subject appears under My contests. Do not share browser URLs containing codes.
 

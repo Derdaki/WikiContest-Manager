@@ -1,5 +1,13 @@
 # Research and field validation
 
+## V2 regression checks on 14 December 2026
+
+The deployment rehearsal restored a 9,660-row encrypted snapshot into a new isolated ToolsDB database. Forward, reverse and forward migrations preserved original counts and foreign keys. Existing histories replayed under both reservation limits without writing policy findings. A synthetic organizer submitted the simplified web form and paused and resumed the request. Attempts to activate the protected contest and save policy were rejected.
+
+The later 147-entry tree contained 123 participant subpages, seven new-article lists, one development list, a registry, two rule pages and 13 other pages. The worker recognized all nine tracked sources. It used public read-only previews and extracted rule suggestions. This test reused the stored discovery tree. It did not collect a new complete Great Contest history. Existing snapshots were not advanced.
+
+The Environment registration table returned 24 rows after excluding the explicit example. The Cedar template and fields were detected and the numeric acceptance code was held for confirmation. Both checks used the public revisions linked below. These samples do not establish compatibility with arbitrary contests.
+
 ## Reuse
 
 [Fountain](https://meta.wikimedia.org/wiki/Fountain_tool) provides campaign submission and jury review. [Programs & Events Dashboard](https://meta.wikimedia.org/wiki/Programs_%26_Events_Dashboard) tracks participants and program activity. [Event Metrics](https://meta.wikimedia.org/wiki/Event_Metrics) addresses impact reporting. [WLX Jury Tool](https://commons.wikimedia.org/wiki/Commons:WLX_Jury_Tool) addresses image judging, roles and rounds. [CampaignEvents](https://www.mediawiki.org/wiki/Extension:CampaignEvents) supports event registration. These workflows are useful complements. This implementation focuses on the changing state of reservations spread across independent revision streams. It relies on the public Action API, mwparserfromhell, Wikimedia identity and Codex CSS. It does not bundle or claim integrations with the other applications.

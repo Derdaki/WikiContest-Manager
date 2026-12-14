@@ -29,7 +29,7 @@ python manage.py compare 1
 python manage.py snapshot 1 comparison.html
 ```
 
-Review discovered pages, registration and templates before applying rules. Repeat bounded article passes as needed. A pass processes the oldest checked titles first. Public evidence can be missing or change. These commands never send Wikimedia edits. The comparison output is private. Save the HTML outside the repository. The recurring worker runs with python manage.py sync and skips drafts, archived and paused contests. Use a different owner or an independent organizer for decisions involving participants.
+These are optional maintenance commands for isolated data. For normal use, choose Analyze contest on the website. The existing python manage.py sync schedule continues bounded batches to the requested cutoff for explicit drafts or due approved contests. No individual command per batch is needed. Keep local comparison output private and save it outside the repository. No Wikimedia edits are sent.
 
 ## SQLite recovery
 

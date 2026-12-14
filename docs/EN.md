@@ -1,11 +1,27 @@
 # Organizer guide
 
-1. Sign in with Wikimedia. The directory shows your contests. Give your numeric Wikimedia ID to an owner when asking to join.
-2. Create a contest. Paste full HTTPS wiki and official rules page addresses. Add one extra root per line. Start and end are inclusive local dates. Set timezone, discovery limit and interval.
-3. Review Sources. Search the tree. Choose a classification for each candidate. Prefer underlying list pages over wrappers. Use the Great Contest preset only for that root. Save and review newly discovered pages.
-4. Open the parser for each source. Set table columns or template parameters and status markers. Preview and compare names, statuses and empty slots against the linked revision. Save settings.
-5. For ordinary contests, queue history on Data quality. The held Great Contest uses a preloaded historical snapshot. A worker must run. Check missing pages, gaps, last sync and pending issues. Revisit rules when data arrives.
-6. Optional deadline overrides use hours per kind. Leave them blank to inherit the default or enter zero for no deadline. Simulate a combined cap of 3 with blank task caps. Compare against a blank combined limit with separate values 3 and 2. Keep the Great Contest in draft. For other contests, confirm and save an authorized policy with evidence. Then rerun history before activation.
-7. Use participant links to open the timeline. Inspect peak counts, articles and diffs. Pending facts can understate the count. No automatic warning is sent.
-8. Independent reviewers record decisions and reasons. Warnings can be recorded only after confirmation. Enable appeals in Administration. Share /appeals/ID/ through authorized channels. Applicants see their own requests unless they are also reviewers. Responses do not rewrite source evidence.
-9. Filter before exporting. Keep downloads private. Pause, archive or duplicate under Administration. Copies start in draft with their own sources and parser settings, without members, policy approvals, reviews or history.
+[Try the guided demo](https://wikicontest-manager.toolforge.org/demo/) · [My contests](https://wikicontest-manager.toolforge.org/contests/) · [العربية](AR.md)
+
+## First analysis
+
+1. Sign in with Wikimedia. Open an existing draft and choose **Analyze contest** or **Refresh analysis** on Overview. For a new contest choose [Analyze contest](https://wikicontest-manager.toolforge.org/analyze/) in My contests. There is no terminal step.
+2. Paste the HTTPS contest project page, for example a Wikipedia project page under /wiki/. Enter a combined limit or separate new and development limits. Blank limits let you inspect suggested rules later. Optional fields include dates, a separate rules URL and the required new article size in bytes. The Great Contest preset supplies its own size criterion.
+3. Choose **Analyze contest**. The tool saves a private draft, discovers sources and queues history. The first pickup can take five minutes or longer under load. Overview polls while the tab is visible. Closing the browser leaves the job running.
+4. Open **Sources** to check detection and sample rows. Only uncertain pages need classification. Search, show hidden pages if needed, select visible results and change their role together. Check the selection before excluding. Use the source link to verify unfamiliar acceptance codes. Save and resume or refresh. Advanced settings contain manual adapters for unsupported layouts.
+5. Review **Overview** for the last snapshot and its coverage. The worker continues article batches automatically. Pause preserves progress. Resume continues at the same cutoff. Cancel ends the request. Refresh starts a new cutoff. Retry failed checks after fixing the cause. Previously saved snapshots can be stale while processing. A checked title may still need human review.
+
+For a new contest without dates, the proposed UTC window starts 29 days before today and includes the day 30 days from now. The Great Contest uses 10 December 2026 through 30 January 2027 inclusive. The dashboard shows the exclusive end boundary. Use advanced setup for more roots, local dates and a time zone. Review dates before approval.
+
+## Review the evidence
+
+- **Participants** supports search and sorting by active count, peak, potential episodes or latest review. A profile includes reservations, contribution links, an event history and review decisions.
+- **Reservations** lets you narrow records by article, participant, date and source. Check the linked revisions and any uncertain completion evidence.
+- **Potential violations** opens a private comparison for organizers. Expand an interval and its timeline to inspect sources, counts, duration, peak and outcomes. A continuous excess counts once until the count returns within the limit. An open interval runs through the observed cutoff. Incomplete histories can understate counts. A simulation cannot confirm a case.
+- **Reports** provides filtered exports and printable views. Use the simulation links to export private scenario evidence. Regular episode exports contain only policy records. Keep all downloads private.
+- **Settings** holds source review, rules, invitations by numeric Wikimedia ID, saved templates and the audit history. Export a validated setup as JSON and import it from Analyze contest. This creates a fresh draft using selected sources, parser settings, dates and proposed limits. Memberships, decisions, records, credentials and approvals never transfer. Check dates before reusing a setup.
+
+## Approval is separate
+
+Inspect each suggestion against its linked revision. A blank deadline inherits its default and zero disables it. The Great Contest stays protected. Compare a shared cap of three against three new and two development slots. Neither interpretation is approved. Leave the fixed validation snapshot untouched when exploring a newer cutoff in a separate draft.
+
+For other contests, an independent organizer records authorization evidence and confirms the policy. Refresh history, check gaps and classifications, then explicitly activate in Data quality. Approved sources refresh when due. Read notifications for changed rules and uncertain discoveries. Reviewers cannot adjudicate their own evidence. Warnings require prior confirmation. Appeals are private when enabled. No action edits Wikipedia or sends sanctions.

@@ -1,47 +1,43 @@
-# WikiContest Manager · 13 December 2026
+# WikiContest Manager V2
 
-[Production preview](https://wikicontest-manager.toolforge.org/) · [Health](https://wikicontest-manager.toolforge.org/health/) · [Toolinfo 4110](https://toolsadmin.wikimedia.org/tools/id/wikicontest-manager) · [GitHub](https://github.com/Derdaki/WikiContest-Manager)
+**14 December 2026 · Running on Toolforge** · Initiated by DERDAKI ILIAS · GPL-3.0-only
 
-Independent GPL-3.0-only project initiated by **DERDAKI ILIAS**. The public application is online. The [Wikimedia OAuth consumer](docs/OAUTH.md) is registered and configured. Authentication does not confer organizer rights. The Arabic Wikipedia Great Contest is a protected, private draft with no members, policies, stored episodes or decisions. Both cap interpretations are simulations. No participant findings have been published and no wiki edits have been made.
+[Production](https://wikicontest-manager.toolforge.org/) · [Analyze a contest](https://wikicontest-manager.toolforge.org/analyze/) · [Guided demo](https://wikicontest-manager.toolforge.org/demo/) · [Health](https://wikicontest-manager.toolforge.org/health/) · [العربية](docs/AR.md) · [English](docs/EN.md)
 
-## Deployment evidence
+## Organizer workflow
 
-| Component | Verified outcome |
+Sign in with Wikimedia, enter a contest URL and limits, and choose Analyze contest. A private request goes to the existing Toolforge schedule. The organizer can review detected sources, watch progress, pause, resume, cancel, retry, refresh, inspect evidence and export reports in the browser. Technical settings remain available for unfamiliar formats. Existing drafts require an explicit request.
+
+| Area | V2 behavior |
 |---|---|
-| Account and checkout | SSH, membership and effective identity verified for tools.wikicontest-manager. Cloned the existing repository into /data/project/wikicontest-manager/www/python/src |
-| Runtime | Toolforge python3.13 image, virtual environment, Django 5.2, mysqlclient 2.3.2, WhiteNoise and collected static files. Fixed the WSGI callable required by the image |
-| Data | MariaDB 10.6.22, utf8mb4_bin and 17 migrations including both application migrations. Verified fixed-cutoff rows and zero policies before and after a dedicated service restart |
-| Transport | Public HTTPS, database health, guide, privacy and static files returned 200. Anonymous dashboard, API and export requests redirected to login. An empty OAuth callback returned 400. Login redirected to the Meta authorization endpoint with HTTP 302, S256 PKCE and the exact production callback. Meta redirected an anonymous browser to Wikimedia login. A simulated denial left the private route inaccessible |
-| Protection | Production middleware checks, secure cookies, CSRF rejection, HTTPS redirect, CSP, framing and caching headers. Signing and backup keys are separate. Source and backup directories are private. No independent security certification |
-| Workers | wcm-sync every five minutes. Successful runs skipped the held draft, preserving its cutoff and empty run history. wcm-backup at 02:17 UTC and wcm-sessions at 02:40 UTC are configured. Manual triggers of both daily schedules succeeded at 22:34 UTC, including another 4,413-row restore. Their first automatic daily executions are due on 14 December |
-| Recovery | Encrypted backup created in the production runtime. The 4,413-row application snapshot passed isolated SQLite and MariaDB restorations with matching model counts. Temporary ToolsDB schemas were removed. Seven-day local rotation after successful backup. Separate offsite recovery remains open |
+| Overview | Last snapshot, coverage, phase, source and article progress, failures, unresolved evidence and next eligible update. Actual start depends on worker availability |
+| Participants | Search, sorting, active work, peaks, completions, profiles, review history and contribution links |
+| Reservations | Filtered assignments, history, source revisions and completion evidence |
+| Potential violations | Private scenarios, before and peak counts, excess, observed duration, source and diff links, interactive timelines and independent episodes. No automatic confirmation or penalty |
+| Reports | Private CSV, XLSX, JSON, print and provisional scores. Scenario exports carry simulation metadata |
+| Settings | Suggested rules with citations, source previews, bulk classification, advanced adapters, roles, audit history and reusable validated configuration |
 
-See [deployment](DEPLOYMENT.md), [operations](docs/OPERATIONS.md), [privacy](PRIVACY.md) and [security](SECURITY.md). The running webservice CLI issued a future deprecation warning. Plan a separate migration before retirement.
+## Production verification
 
-## Great Contest evidence
+- The dedicated Python 3.13 webservice runs application revision [48e64aa](https://github.com/Derdaki/WikiContest-Manager/commit/48e64aa815a72a4cc273f997411f6b0bd59f44f4). The pre-upgrade revision was [31ba9cc](https://github.com/Derdaki/WikiContest-Manager/commit/31ba9ccf0fd3cc0f22140e4e4438c37bf7fa9233). The uWSGI buffer remains 16,384 bytes and request logging stays disabled.
+- Before rollout, an encrypted capture was restored to a temporary ToolsDB schema. Migration 0003, rollback to 0002 and reapplication passed. The production migration added two tables and all pre-existing model counts matched the fresh 9,660-row backup. After deployment a new encrypted capture passed isolated SQLite and MariaDB restore checks. Temporary schemas were removed.
+- All four existing contests remained drafts. One identity, three memberships, 1,660 source revisions and 1,346 article evidence rows were preserved. No live analysis requests, policy approvals or materialized episodes were introduced during deployment.
+- The five-minute sync completed at 12:25 UTC after deployment without advancing the held snapshot. Existing schedules remain in place for encrypted backup at 02:17 UTC and expired sessions at 02:40 UTC. Backup rotation is seven days after successful creation. Independent offsite recovery remains open.
+- The running web container, Django and a fresh non-followed HTTP redirect matched the registered public OAuth client and exact callback. An earlier field swap is now blocked before redirect. An account login is recorded from before the V2 rollout. Callback success, replay, expiry, CSRF and logout were exercised with simulated provider responses in isolation. The live checks covered the redirect, denial, unauthenticated boundaries and secure cookies. They did not perform a new personal consent exchange or independently audit the provider's secret rotation.
+- The production homepage, health, guide, demo variants and assets returned HTTP 200. Anonymous access to private forms, progress, configuration, reports and data redirected to login. Chrome passed Arabic RTL, theme, calculator, demo evidence, language changes and cookie checks at 390×844 and 1280×800.
 
-The [published reservation page](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguishes three new articles and two development tasks. The organizer-requested shared cap of three remains an alternative. Neither is enabled. The web controls reject policy approval, activation and queuing for this contest. The scheduled worker also skips it. A verified owner assignment will not remove this hold.
+## Protected Arabic Great Contest
 
-[Validation](docs/VALIDATION.md) uses a fixed cutoff of **13 December 2026, 20:45 UTC**. This snapshot is intentionally stale. There are 146 discovered candidates, nine selected sources, 815 public revision IDs checked, 746 article histories or title checks, 181 accepted registrations, 188 normalized names and 811 current assignments. The two current structural diagnostics were resolved with evidence. Eight historical flags and 48 uncertain completions remain visible. Another 81 size thresholds predate the recorded assignment. The two private replay outputs matched between SQLite and MariaDB. No official results or participant-level claims can be inferred.
+The [published reservation text](https://ar.wikipedia.org/w/index.php?oldid=78516987) distinguishes three new articles and two development tasks. A combined cap of three remains a second private simulation. Neither has been approved. The application blocks approval, activation, appeals and periodic monitoring for the protected contest pending independent organizer confirmation and a deliberate change to the hold. Only explicit private history requests are allowed.
 
-## Implementation and remaining scope
+The original unowned validation draft stays at 13 December 2026, 20:45 UTC. Its 815 checked source revision IDs and 746 title checks still leave eight historical flags and 48 uncertain completions. Another 81 qualifying size observations predate the recorded assignment. Do not infer compliance, publish participant claims or treat missing evidence as proof. Use a separate draft for new observations. See [field validation](docs/VALIDATION.md).
 
-| Priority and area | Delivered | Open work |
-|---|---|---|
-| P0 discovery and extraction | Bounded recursive prefixes, selected project and template links, redirects, page IDs, manual classification, table, template and list adapters, Arabic presets and preview | Arbitrary namespace graphs, general template expansion and independent validation of additional formats |
-| P0 evidence and replay | UTC baselines, incremental checkpoints, parent gaps, visibility checks, combined counting across pages, deadlines, reverts, transfers, independent episodes, peak totals and revision links | Full historical identity, deletion and move chains, stronger long-worker fencing and larger workload tests |
-| P0 rules and organizer workflow | Arabic RTL, setup, approval evidence, combined, task and section caps, separate task expiry, registration and release behavior, versioned policies and quality dashboard | Participant groups, richer eligibility, independently adjudicated unknowns and historical correction workflow |
-| P0 access | Contest roles, conflict checks, private records, OAuth state and PKCE, no password fallback | Confirm consumer availability for additional accounts, rename handling and real session expiry. The existing draft is deliberately unowned |
-| P1 discovery and simulation | Source-linked candidate rules, Arabic split-limit and deadline clues, two protected shortcuts, editable private simulations | General multilingual scope extraction and broader rule combinations |
-| P1 review and reporting | Manual warnings, private appeals, deduplicated notices, filterable JSON, CSV, XLSX, Wikitext, printing, score exports and English and French catalogs | Preferences, digests, shared throttling, validated config import, full localization and operational alerting |
-| P1 scoring | Creation and size evidence, explicit development markers, frozen points per accepted task and provisional ranking | Net-growth attribution, quality and reference measures, adjustments, bonuses and final approval |
-| P2 additional projects | Two other Arabic registration samples | Other project types, category and contribution feeds and end-to-end community validation |
+## Test coverage and limits
 
-## Tests and release gates
+- 180 tests passed locally, including desktop and mobile browser journeys through the simplified workflow. Checks covered approval gates, access separation, simulated OAuth, interrupted workers, retry and backoff, failed article checks, classification, imports, simulation evidence and exports. Ruff, dependency, Django and migration checks passed.
+- Isolated MariaDB tests checked owner, organizer, reviewer, viewer and outsider access, CSRF and self-review. A synthetic organizer launched a private draft through the web interface. Replays, source previews and linked candidate rules were checked using the restored Great Contest tree and read-only public pages. No real participant findings were published.
+- The Environment and Cedar samples validate registration structures only. Numeric acceptance codes, unusual layouts and unrecognized templates need confirmation. General template expansion, complete move/deletion and identity histories, and reliable development attribution beyond explicit evidence remain open.
+- Each worker slice processes up to 100 eligible titles and yields across scheduler passes. A title check can finish without establishing completion. Replays rebuild from compact deltas. Large campaigns still need load tests and shared throttling. A separate security review, account lifecycle checks, retention policy and key recovery plan remain operational priorities.
+- The current Toolforge webservice CLI warns about future deprecation. Plan a separate transition after validating its replacement.
 
-- 157 local tests passed, including isolated Chrome at 390×844 and 1280×800. The mobile Arabic form test created a disposable contest, configured a list source, ran both queue passes, saved a policy, activated the fixture and logged out. Ruff, dependency checks, Django checks and migration drift checks passed.
-- The live browser tests verified RTL rendering, calculator updates, language transitions, dark mode, no horizontal overflow and secure session cookies on both viewport sizes.
-- In the production image, an isolated MariaDB exercise checked five role and membership scenarios, private API and export access, CSRF and self-review denial with synthetic identities. No synthetic accounts were added to the production database. Three further tests passed in a new, disposable ToolsDB schema using simulated provider and wiki responses. They covered callback denial and expiry, replay rejection, session rotation, CSRF and logout invalidation, plus an Arabic contest from setup through discovery, classification, parser preview, queue, rules, activation, delegation, pause and archive. The temporary schema was removed.
-- The dedicated service was restarted after the maintainer supplied the client values through hidden SSH prompts. The production configuration check passed. A successful user-authorized profile exchange remains to be confirmed.
-- Preserve the draft and comparison evidence. Independent organizers must confirm the actual rules and review disputed histories and completion criteria before any monitoring decision. A future release must intentionally remove the hold after that confirmation.
-- Establish an approved retention and key recovery plan, independent security review and larger-scale operational checks before broader rollout.
+[Deployment](DEPLOYMENT.md) · [Operations](docs/OPERATIONS.md) · [OAuth](docs/OAUTH.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
