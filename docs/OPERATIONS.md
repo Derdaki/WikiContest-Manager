@@ -2,6 +2,8 @@
 
 ## Daily checks
 
+The worker stores verified bot flags with new revision evidence. For an older protected snapshot only, python manage.py check_edit_flags ID can match public recent-change metadata without writing to MariaDB. It stores a private, rebuildable edit-flags cache under the application data directory. Entries contain an evidence fingerprint and a boolean. No raw page content or identity is stored there. Preserve this supplemental cache privately for reproducibility while the evidence is retained. It is outside the encrypted database snapshot. Remove the applicable cache during erasure. If the cache or public metadata is unavailable, affected conclusions can become uncertain. Never interpret an absent edit as a non-bot edit.
+
 Use the [dedicated account and runtime](../DEPLOYMENT.md). Confirm the website, health endpoint, expected git commit, scheduled job status, recent output and encrypted backup timestamps. HTTP 200 on health verifies a database query only. In the Python runtime run the following.
 
 ```sh

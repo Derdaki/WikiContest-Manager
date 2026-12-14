@@ -1,5 +1,7 @@
 # Read API v1
 
+Owners and organizers can request the people, reservation and episode resources with a private scenario parameter. The separate scenario applies independent limits of three new and two development tasks. The combined scenario uses a shared three. These read-only responses have private_simulation metadata. A people row includes counts.unfinished, counts.completed, counts.uncertain and counts.slots. Each slot entry includes scope, limit, used, uncertain, minimum and maximum remaining. Article evidence includes completion_at, completion_rid, completion_size, eligible_bytes and participant_net when available. An uncertain_end denotes a loss of verification. Standard exports without a scenario use stored snapshots.
+
 Use a Wikimedia-authenticated same-origin browser session. Anonymous requests redirect to login. Unrelated accounts receive 404. Insufficient roles receive 403. An in-process budget of 90 protected API or POST requests per minute per identity applies. There is no bearer-token endpoint.
 
 GET /api/v1/1/people/ returns meta, total, page, pages and rows. Replace 1 with the contest ID. Pages hold 100 rows. Other resources include reservation, event, episode, issue, quality, scores, config and decisions. Viewers have dashboard access only. Reviewers can export regular reports. Config, decisions and private simulated episodes require owner or organizer membership.

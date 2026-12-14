@@ -2,6 +2,16 @@
 
 ## V2 regression checks on 14 December 2026
 
+### Concurrent slot audit
+
+The pre-change engine already grouped simultaneous work. It could accept an article’s full size on an edit by its creator even when bot growth was included. A revision reaching the threshold before a recorded reservation was classed as complete with a caveat. Both cases now have explicit evidence checks.
+
+The private comparison used the unmodified 13 December 20:45 UTC cutoff and a read-only database connection. Public recent changes matched 4,730 of 4,748 stored revision points by page, revision, parent, timestamp and length. Unmatched points stayed unknown. An independent chronological scan matched the first qualifying revision for each of 511 supported new-article completions. Replays at one second before and exactly at each of 28 observed new-article completion boundaries preserved the earlier interval and closed it at the qualifying time. Both private limit interpretations were checked on Toolforge. These checks establish reproducibility on this sample, without adjudicating any participant.
+
+The updated replay sends 81 pre-assignment crossings and one additional uncertain bot adjustment to review alongside the original 48 uncertainties. The earlier totals below document the stored snapshot. The site does not rewrite historical review decisions.
+
+### Initial V2 checks
+
 The deployment rehearsal restored a 9,660-row encrypted snapshot into a new isolated ToolsDB database. Forward, reverse and forward migrations preserved original counts and foreign keys. Existing histories replayed under both reservation limits without writing policy findings. A synthetic organizer submitted the simplified web form and paused and resumed the request. Attempts to activate the protected contest and save policy were rejected.
 
 The later 147-entry tree contained 123 participant subpages, seven new-article lists, one development list, a registry, two rule pages and 13 other pages. The worker recognized all nine tracked sources. It used public read-only previews and extracted rule suggestions. This test reused the stored discovery tree. It did not collect a new complete Great Contest history. Existing snapshots were not advanced.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Concurrent reservation audit · 14 December 2026
+
+- Bound completion to the first qualifying historical revision. Added public edit-flag checks, separate size and signed author evidence, and conservative treatment of unresolved cases.
+- Added configurable thresholds and calculation modes for other contests. Kept development independent of creation size.
+- Added scenario-specific slot ranges, historical evidence and private exports. Preserved both simulations and all approval safeguards.
+
 ## V2 organizer workflow · 14 December 2026
 
 - Added one-click analysis, source detection, private templates, validated setup import, bulk actions and an Arabic-first six-area dashboard.

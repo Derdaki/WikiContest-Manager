@@ -14,6 +14,10 @@ For a new contest without dates, the proposed UTC window starts 29 days before t
 
 ## Review the evidence
 
+Select **Separate limits** on a Great Contest profile to see the new-article and development capacities independently. With three unfinished new articles, a qualifying completion frees one slot. A subsequent fourth unfinished booking creates a historical interval even if it finishes later. A range such as 0–1 means one unresolved booking may occupy the last slot. Verify the snapshot time and evidence before deciding.
+
+In other contests, choose the byte threshold and calculation under optional setup. The choices are article length, length excluding bot growth, and the creator’s signed net byte changes. Leave the threshold blank for marker-based lists. [Counting details](RULES.md) explain mixed authorship and bot evidence.
+
 - **Participants** supports search and sorting by active count, peak, potential episodes or latest review. A profile includes reservations, contribution links, an event history and review decisions.
 - **Reservations** lets you narrow records by article, participant, date and source. Check the linked revisions and any uncertain completion evidence.
 - **Potential violations** opens a private comparison for organizers. Expand an interval and its timeline to inspect sources, counts, duration, peak and outcomes. A continuous excess counts once until the count returns within the limit. An open interval runs through the observed cutoff. Incomplete histories can understate counts. A simulation cannot confirm a case.
