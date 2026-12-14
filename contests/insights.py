@@ -13,7 +13,9 @@ from .wiki import stamp
 def scenarios(c, prefs):
     ret = {}
     selected = {k: v for k, v in prefs.items() if k in ("global", "new", "development") and v}
-    if selected:
+    if prefs.get("blueprint") and not c.simulation_only:
+        ret["configured"] = prefs["blueprint"]
+    elif selected:
         ret["configured"] = selected
     if c.simulation_only or not selected:
         ret.update(separate={"new": 3, "development": 2}, combined={"global": 3})

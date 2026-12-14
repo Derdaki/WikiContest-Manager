@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.timezone import now
 
-from . import bot_flags
+from . import bot_flags, criteria, history
 from .detection import classify, preliminary
 from .facts import sizes
 from .models import Analysis, Article, Contest, Run
@@ -193,7 +193,7 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
     def save():
         a.updated = now()
         fields = ["updated", "state", "phase", "next_run", "problem", "failures", "progress"]
-        if a.phase == "classify":
+        if a.phase in ("classify", "history"):
             fields += ["detected", "suggestions"]
         a.save(update_fields=fields)
         if a.state not in LIVE:
@@ -209,9 +209,16 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
         a.phase = phase
         save()
 
-    def limited(iterator):
+    def limited(iterator, source):
         for item in iterator:
             quota()
+            if source.kind == "rules" and item.get("revid") != source.last:
+                body = item.get("slots", {}).get("main", {}).get("content", "")
+                if body and "texthidden" not in item:
+                    rid = item["revid"]
+                    a.suggestions = [v for v in a.suggestions if v[3] not in (source.last, rid)]
+                    a.suggestions.extend([*v, rid] for v in list(proposals(body[:65000]))[:20])
+                    a.suggestions = a.suggestions[-40:]
             yield item
 
     def work():
@@ -287,7 +294,7 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
                         raise Unavailable("Page unavailable")
                     ingest(
                         s,
-                        limited(w.revisions(s.pageid, c.start, a.target, s.last)),
+                        limited(w.revisions(s.pageid, c.start, a.target, s.last), s),
                         a.target,
                         w,
                         guard,
@@ -322,17 +329,28 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
                 for r in ch["delta"]["put"]
                 if r.get("article")
             }
-            complete = (
-                set(c.articles.filter(checked__gte=a.target).values_list("title", flat=True))
-                & titles
-            )
+            configs = [criteria.draft(c), *c.policys.values_list("config", flat=True)]
+            requirements = criteria.needs(changes, configs, a.target)
+            titles.update(requirements)
+            complete = set()
+            for title, stored in c.articles.filter(checked__gte=a.target).values_list(
+                "title", "facts"
+            ):
+                if title not in titles:
+                    continue
+                if title in requirements and not history.covers(stored, requirements[title]):
+                    continue
+                complete.add(title)
+            incomplete = False
             todo = sorted(t for t in titles - complete if key(t) not in a.failures)
             a.progress.update(total=len(titles), checked=len(complete))
             checkpoint("articles")
             titles_to_check = todo[:batch]
             previous = dict(
                 c.articles.filter(
-                    key__in=[key(t) for t in titles_to_check if t in exclude_bots]
+                    key__in=[
+                        key(t) for t in titles_to_check if t in exclude_bots or t in requirements
+                    ]
                 ).values_list("title", "facts")
             )
             if previous:
@@ -340,8 +358,13 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
             for title in titles_to_check:
                 quota()
                 try:
-                    facts = sizes(w, title, c.start, a.target)
-                    if title in exclude_bots:
+                    if title in requirements:
+                        facts = history.read(
+                            w, title, requirements[title], a.target, previous.get(title)
+                        )
+                    else:
+                        facts = sizes(w, title, c.start, a.target)
+                    if title in exclude_bots and title not in requirements:
                         bot_flags.lookup(w, facts, c.start, a.target, previous.get(title))
                 except Unavailable as exc:
                     if getattr(exc, "retry_after", 0) or "Retry" in str(exc):
@@ -357,15 +380,20 @@ def process(pk, wiki=None, batch=BATCH, seconds=SLICE):
                                 "title": title,
                                 "pageid": facts.get("pageid"),
                                 "facts": facts,
-                                "checked": a.target,
+                                "checked": min(a.target - timedelta(seconds=1), c.start)
+                                if facts.get("building")
+                                else a.target,
                             },
                         )
-                        a.progress["checked"] += 1
+                        if facts.get("building"):
+                            incomplete = True
+                        else:
+                            a.progress["checked"] += 1
                         a.progress["attempts"] = 0
                         save()
                     continue
                 checkpoint("articles")
-            if len(todo) > batch:
+            if incomplete or len(todo) > batch:
                 raise YieldSlice()
             checkpoint("publish")
         if a.phase == "publish":

@@ -94,6 +94,14 @@ summary{font-weight:600;padding:6px 0}
 .metrics{display:flex;flex-wrap:wrap;gap:14px 28px;margin:12px 0;font-variant-numeric:tabular-nums}
 .metrics span{color:var(--mute)}
 .metrics b{color:var(--ink);font-size:1.24rem;margin-inline-start:5px}
+.builder [hidden]{display:none!important}
+.builder textarea{width:100%;min-height:5em}
+.builder select,.builder input[type=number]{width:100%;max-width:100%}
+.rule-preview{padding:16px;background:var(--highlight);border-inline-start:4px solid var(--link);margin-block:22px;overflow-wrap:anywhere}
+.rule-preview output{display:block;direction:inherit;font-size:1.1rem;line-height:1.65;margin-block:10px;font-weight:600}
+.measurements{white-space:normal;min-width:14rem;max-width:30rem;overflow-wrap:anywhere}
+.measurements[open]{padding:12px;background:var(--faint)}
+.measurements progress{margin-block:5px 16px}
 progress{width:100%;height:14px;accent-color:var(--accent);display:block;margin:14px 0}
 .steps{gap:10px 24px;border-block-end:1px solid var(--line);padding-bottom:16px;font-weight:600}
 .entry,.evidence{padding:14px 0;border-bottom:1px solid var(--line)}

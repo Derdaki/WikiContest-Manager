@@ -5,7 +5,7 @@
 <p>{{ t.start }} <bdi>{{ e.start }}</bdi> · {{ t.end }} <bdi>{{ e.end|default:t.open }}</bdi> · {{ t.duration }} <bdi>{{ e.observed_seconds|elapsed }}</bdi></p>
 {% if e.uncertain_end %}<p class="alert">{{ t.uncertain_end }}</p>{% endif %}
 {% if not demo %}<p>{{ t.confidence }} · {{ c.coverage|label:t }} · <a href="/c/{{ c.pk }}/profile/?person={{ e.user|urlencode }}{% if scenario %}&amp;scenario={{ scenario }}{% endif %}">{{ t.profile }}</a></p>{% endif %}
-{% for item in e.items %}<div class="entry"><b>{{ item.kind|label:t }}</b> · <bdi>{{ item.article }}</bdi> <small>{{ item.section }}</small>
+{% for item in e.items %}<div class="entry"><b>{{ item.kind|label:t }}</b> · <bdi>{{ item.article }}</bdi> <small>{{ item.section }}</small>{% if item.rule %}<p>{{ item.rule.scope|label:t }} · {{ item.rule.target|label:t }} · {{ item.rule.logic|label:t }} · {{ item.rule.evidence }}</p>{% for part in item.checks %}<p>{{ part.metric|label:t }} · {{ part.observed|default_if_none:"?" }} / {{ part.threshold }}</p>{% endfor %}{% if item.baseline_rid %}<a href="https://{{ c.host }}/w/index.php?oldid={{ item.baseline_rid }}">{{ t.baseline }} · {{ item.original_size }} B</a>{% endif %}{% endif %}
 {% if not demo %}<div class="line"><a href="https://{{ c.host }}/?curid={{ item.page }}">{{ t.source }} #{{ item.page }}</a>
 <a href="https://{{ c.host }}/w/index.php?oldid={{ item.rid }}">#{{ item.rid }}</a>
 <a href="https://{{ c.host }}/w/index.php?diff={{ item.rid }}&amp;oldid=prev">{{ t.diff }}</a>

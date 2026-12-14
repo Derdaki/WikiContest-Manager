@@ -51,6 +51,32 @@ if(queue){
  };
  setInterval(check,12000);
 }
+const editor=document.querySelector("#rule-editor");
+if(editor){
+ const ltr=value=>"\u2066"+value+"\u2069";
+ const name=el=>el.selectedOptions[0]?.textContent||"";
+ const preview=()=>{
+  const form=editor.elements;
+  const scope=form.scope.value;
+  editor.querySelectorAll("[data-level]").forEach(box=>box.hidden=box.dataset.level!==scope);
+  const cap=editor.querySelector("[data-cap]");
+  cap.hidden=scope==="article";
+  const parts=[];
+  for(const pair of editor.querySelectorAll(".criterion")){
+    const m=pair.querySelector("select"), n=pair.querySelector("input");
+    const numeric=m.value && !["manual","marker"].includes(m.value);
+    n.disabled=!numeric;
+    n.required=!!numeric;
+    n.parentElement.hidden=!numeric;
+    if(m.value)parts.push(name(m)+(numeric?" "+ltr("≥ "+(n.value||"…")):""));
+  }
+  const title=scope==="article"?form.article.value:scope==="type"?name(form.category):scope==="section"?name(form.section):name(form.scope);
+  document.getElementById("rule-preview").textContent=[title,form.limit.value&&!cap.hidden?ltr("≤ "+form.limit.value):"",name(form.logic),...parts,form.hours.value?form.hours.labels[0].textContent+" "+form.hours.value:"",form.auto.checked?form.auto.labels[0].textContent:editor.dataset.held,form.expire_release.checked&&form.hours.value?form.expire_release.labels[0].textContent:""].filter(Boolean).join(" · ");
+ };
+ editor.addEventListener("input",preview);
+ editor.addEventListener("change",preview);
+ preview();
+}
 const calc=document.querySelector(".calc");
 if(calc){
  const update=()=>{

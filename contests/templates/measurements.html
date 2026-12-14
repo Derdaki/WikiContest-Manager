@@ -1,0 +1,17 @@
+{% load ui %}<details class="measurements"><summary>{{ t.progress_rule }} · {{ fact.kind|label:t }} · {{ fact.rule.scope|label:t }} {{ fact.rule.target|label:t }}</summary>
+<p>{{ t.evidence }} · <bdi>{{ fact.rule.evidence }}</bdi> · {{ fact.rule.logic|label:t }}</p>
+{% if fact.rule_version %}<p>{{ t.version }} {{ fact.rule_version }}</p>{% endif %}
+{% if fact.score_range %}<p>{{ t.scoring }} · <bdi dir="ltr">{{ fact.score_range.0 }}{% if fact.score_range.1 != fact.score_range.0 %}–{{ fact.score_range.1 }}{% endif %}</bdi></p>{% endif %}
+{% if fact.review_required or fact.uncertain_attribution %}<p class="alert">{{ t.attribution_review }}</p>{% endif %}
+{% for part in fact.checks %}<div><strong>{{ part.metric|label:t }}</strong> · <bdi dir="ltr">{{ part.observed|default_if_none:"?" }} / {{ part.threshold }}</bdi> · {{ t.left_to_go }} {{ part.remaining|default_if_none:"?" }}
+<progress aria-label="{{ part.metric|label:t }}" {% if part.observed != None %}value="{{ part.percent }}"{% endif %} max="100"></progress></div>{% endfor %}
+<p>{{ t.start }} · <bdi>{{ fact.created }}</bdi> {% if fact.reservation_rid %}<a href="https://{{ c.host }}/w/index.php?diff={{ fact.reservation_rid }}&amp;oldid=prev">{{ t.diff }} #{{ fact.reservation_rid }}</a>{% endif %}{% if fact.completion_at %}<br>{{ t.completed }} · <bdi>{{ fact.completion_at }}</bdi>{% endif %}</p>
+<p>{{ t.baseline }} · <bdi>{{ fact.original_size|default_if_none:"?" }} B</bdi>
+{% if fact.baseline_rid %}<a href="https://{{ c.host }}/w/index.php?oldid={{ fact.baseline_rid }}">#{{ fact.baseline_rid }} · {{ fact.baseline_at }}</a>{% endif %}</p>
+<p>{{ t.observed }} · <bdi>{{ fact.observed_size|default_if_none:"?" }} B</bdi> {% if fact.size_rid %}<a href="https://{{ c.host }}/w/index.php?oldid={{ fact.size_rid }}">#{{ fact.size_rid }}</a> · <a href="https://{{ c.host }}/w/index.php?diff={{ fact.size_rid }}&amp;oldid={{ fact.baseline_rid|default:'prev' }}">{{ t.diff }}</a>{% endif %}</p>
+{% if fact.size_rid %}<p>{{ t.net_bytes }} <bdi>{{ fact.participant_net }} B</bdi><br>{{ t.other_bytes }} <bdi>{{ fact.other_bytes }} B</bdi><br>{{ t.bot_bytes }} <bdi>{{ fact.bot_bytes }} B</bdi>{% if fact.unattributed_bytes %}<br>{{ t.unattributed_bytes }} <bdi>{{ fact.unattributed_bytes }} B</bdi>{% endif %}</p>{% endif %}
+{% if fact.qualification_checks and fact.checks != fact.qualification_checks %}<p>{{ t.completed }} · {% for item in fact.qualification_checks %}{{ item.metric|label:t }} <bdi dir="ltr">{{ item.observed|default_if_none:"?" }} / {{ item.threshold }}</bdi> {% endfor %}</p>{% endif %}
+{% if fact.completion_rid %}<a href="https://{{ c.host }}/w/index.php?diff={{ fact.completion_rid }}&amp;oldid=prev">{{ t.completed }} · {{ t.diff }} #{{ fact.completion_rid }}</a>{% endif %}
+{% for p in fact.uncertain_periods %}<p>{{ t.uncertain_period }} · <bdi>{{ p.start }}</bdi> – <bdi>{{ p.end|default:t.open }}</bdi> · {{ p.reason|label:t }}</p>{% endfor %}
+{% if fact.recent_edits %}<details><summary>{{ t.revisions }} · {{ fact.recent_edits|length }} / {{ fact.edit_count }}</summary>{% for e in fact.recent_edits %}<p>{{ e.role|label:t }} · <bdi dir="ltr">{{ e.change }} B</bdi> · <a href="https://{{ c.host }}/w/index.php?diff={{ e.rid }}&amp;oldid=prev"><bdi>{{ e.at }}</bdi> #{{ e.rid }}</a></p>{% endfor %}</details>{% endif %}
+<small>{{ t.measurement_hint }}</small></details>

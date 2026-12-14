@@ -1,4 +1,4 @@
 {% load ui %}<div class="timeline"><h4>{{ t.event }}</h4>
 {% for ev in timeline %}<details><summary><bdi>{{ ev.at }}</bdi> · <bdi>{{ ev.article }}</bdi> · {{ ev.action|label:t }} <strong>{{ ev.count }}</strong></summary>
-<p>{{ ev.kind|label:t }} · {{ t.active }} {{ ev.count }} {% if not demo %}· <a href="https://{{ c.host }}/w/index.php?diff={{ ev.rid }}&amp;oldid=prev">{{ t.diff }} #{{ ev.rid }}</a>{% if ev.completion_size %}{% include 'bytes.html' with fact=ev %}{% endif %}{% endif %}</p></details>
+<p>{{ ev.kind|label:t }} · {% if "uncertain_until" in ev %}{{ t.uncertain_period }} · <bdi>{{ ev.uncertain_until|default:t.open }}</bdi> · {% endif %} {{ t.active }} {{ ev.count }} {% if not demo %}· <a href="https://{{ c.host }}/w/index.php?diff={{ ev.rid }}&amp;oldid=prev">{{ t.diff }} #{{ ev.rid }}</a>{% if ev.completion_size %}{% include 'bytes.html' with fact=ev %}{% endif %}{% endif %}</p></details>
 {% empty %}<p>{{ t.empty }}</p>{% endfor %}</div>

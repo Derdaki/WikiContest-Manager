@@ -2,6 +2,7 @@
 {% if c.synced and not c.quality.slot_version and not sim_mode %}<p class="alert">{{ t.old_snapshot }}</p>{% endif %}
 {% if section == 'overview' %}
 {% include 'progress.html' %}
+{% if edit and not great %}<p><a href="../builder/">{{ t.builder }}</a></p>{% endif %}
 <div class="line steps">{% if edit %}<a href="../sources/">1 · {{ t.step_sources }}</a>{% endif %}<a href="../quality/">2 · {{ t.step_history }}</a><a href="../episode/">3 · {{ t.step_compare }}</a><a href="../notices/">{{ t.notices }}</a></div>
 <p>{{ t.all_dates }} · <bdi>{{ c.start|date:"Y-m-d" }} – {{ c.end|date:"Y-m-d" }} UTC</bdi></p>
 {% if not policy %}<p>{{ t.no_policy }} {% if edit %}<a href="../rules/">{{ t.rules }}</a>{% endif %}</p>{% endif %}
@@ -24,7 +25,7 @@
 {% for s in tracked %}<p><a href="{{ s.url }}">{{ s.leaf }}</a> {{ s.last }} · {{ s.checked|date:"Y-m-d H:i" }} {{ s.issue }}</p>{% endfor %}
 {% if flags %}<h3>{{ t.history_flags }}</h3>{% include 'records.html' with rows=flags review=False %}<div class="line">{% if flags.has_previous %}<a href="?page={{ flags.previous_page_number }}">‹ {{ flags.previous_page_number }}</a>{% endif %}{{ flags.number }} / {{ flags.paginator.num_pages }}{% if flags.has_next %}<a href="?page={{ flags.next_page_number }}">{{ flags.next_page_number }} ›</a>{% endif %}</div>{% endif %}
 {% for j in c.runs.all reversed %}<p>{{ j.started|date:"Y-m-d H:i" }} · {{ j.status }} {{ j.detail }}</p>{% endfor %}
-{% elif section == 'settings' %}
+{% elif section == 'settings' %}<p><a class="primary" href="../builder/">{{ t.builder }}</a></p>
 <div class="line steps"><a href="../sources/">{{ t.sources }}</a><a href="../rules/">{{ t.rules }}</a><a href="../quality/">{{ t.quality }}</a><a href="../notices/">{{ t.notices }}</a></div>
 <form class="line item" method="post" action="../configuration/">{% csrf_token %}<button>{{ t.template_save }}</button><a href="../configuration/">{{ t.export }} · JSON</a></form>
 <h3>{{ t.advanced }}</h3>

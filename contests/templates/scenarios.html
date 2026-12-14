@@ -1,5 +1,5 @@
 {% load ui %}{% if edit %}<h3>{{ t.compare }}</h3><div class="line">
-{% for name,limits in variants.items %}<a href="?{% query scenario=name page=1 %}" class="{% if scenario == name %}primary{% endif %}">{{ name|label:t }} · {% for k,n in limits.items %}{{ k|label:t }} {{ n }} {% endfor %}</a>{% endfor %}
+{% for name,limits in variants.items %}<a href="?{% query scenario=name page=1 %}" class="{% if scenario == name %}primary{% endif %}">{{ name|label:t }} · {% for k,n in limits.items %}{% if k == "global" or k == "new" or k == "development" or k == "custom" %}{{ k|label:t }} {{ n }} {% endif %}{% endfor %}</a>{% endfor %}
 <a href="../rules/">{{ t.rules }}</a>{% if policy %}<a href="?">{{ t.review }}</a>{% endif %}</div>{% endif %}
 {% if scenario %}<p class="alert">{{ t.simulation }} · {{ t.notice }}</p>
 <form method="get" class="line filters"><input type="hidden" name="scenario" value="{{ scenario }}"><input name="q" aria-label="{{ t.search }}" value="{{ request.GET.q }}" placeholder="{{ t.search }}"><button>{{ t.filter }}</button><button type="button" id="print">{{ t.print }}</button></form>

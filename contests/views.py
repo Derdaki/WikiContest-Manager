@@ -238,6 +238,10 @@ def control(request, pk):
             if op == "queued" and hasattr(c, "analysis"):
                 request_work(c, request.user)
                 return redirect("desk", pk, "overview")
+            if op == "active" and c.policys.exists():
+                proposed = getattr(getattr(c, "analysis", None), "preferences", {}).get("blueprint")
+                if proposed and proposed != c.policys.last().config:
+                    raise PermissionDenied
             if op == "active" and (
                 not c.policys.exists()
                 or not c.synced
@@ -322,6 +326,9 @@ def policy(request, pk):
     saved = c.policys.last()
     if saved:
         defaults.update(saved.config)
+    blueprint = defaults.get("blueprint", {})
+    if blueprint and not c.simulation_only:
+        defaults.update(blueprint)
     defaults["combined"] = defaults.get("global", None)
     for i, name in enumerate(sections):
         defaults["s" + str(i)] = defaults.get("sections", {}).get(name)
@@ -337,6 +344,7 @@ def policy(request, pk):
         "section": "rules",
         "edit": True,
         "work": work,
+        "advanced": bool(blueprint),
         "proposals": work.suggestions if work else [],
         "great": c.simulation_only,
     }
@@ -348,9 +356,19 @@ def policy(request, pk):
     if form.is_valid():
         try:
             cfg = form.config()
+            if not c.simulation_only:
+                cfg.update(
+                    {
+                        k: defaults[k]
+                        for k in ("plans", "pools", "custom", "scoring")
+                        if k in defaults
+                    }
+                )
         except ValueError:
             form.add_error(None, words(request)["validate"])
         else:
+            if request.POST.get("save") and blueprint:
+                return redirect("builder", pk)
             if request.POST.get("save"):
                 with transaction.atomic():
                     c = Contest.objects.select_for_update().get(pk=pk)
@@ -571,7 +589,10 @@ def review(request, pk):
         request.POST.get("key"),
         request.POST.get("action"),
         request.POST.get("reason", ""),
+        request.POST.get("quality"),
     )
+    if request.POST.get("action") in ("manual", "unlock"):
+        messages.success(request, words(request)["manual_saved"])
     return redirect(
         "desk",
         pk,

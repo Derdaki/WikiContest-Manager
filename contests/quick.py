@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 from . import presets
 from .access import authorize, independent, names
 from .analysis import LIVE, counts, request_work
+from .engine import checked
 from .forms import BASIS, KINDS, Parser, Setup
 from .i18n import words
 from .models import Analysis, Contest, Membership, SavedSetup
@@ -129,17 +130,24 @@ def validate(data):
         "development",
         "min_bytes",
         "basis",
+        "blueprint",
     }:
         raise ValueError
     if (
         any(
             type(v) != int or not 0 <= v <= (1000000 if k == "min_bytes" else 1000)
             for k, v in prefs.items()
-            if k != "basis"
+            if k not in ("basis", "blueprint")
         )
         or prefs.get("basis", "total") not in BASIS
     ):
         raise ValueError
+    if "blueprint" in prefs:
+        checked(prefs["blueprint"])
+        if d["host"] == "ar.wikipedia.org" and any(
+            presets.protected(t) for t in [*d["roots"], d["rules_title"]]
+        ):
+            raise ValueError
     sources = data.get("sources", [])
     if not isinstance(sources, list) or len(sources) > d["cap"]:
         raise ValueError

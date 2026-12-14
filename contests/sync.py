@@ -8,7 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils.timezone import now
 
-from . import bot_flags
+from . import bot_flags, criteria, history
 from .completion import criterion
 from .engine import delta, replay
 from .facts import sizes
@@ -165,7 +165,17 @@ def evaluate(c, end, policies=None):
     aliases = {a: f["pageid"] for a, f in facts.items() if f.get("pageid")}
     if policies is None:
         policies = list(c.policys.values("version", "config", "effective"))
-    result = replay(changes, policies, c.start, end, facts, aliases)
+    private = policies == [] and c.status == "draft"
+    draft = criteria.draft(c)
+    if private and draft:
+        policies = [{"config": draft, "version": 0, "effective": c.start}]
+    approvals = [
+        {"key": d.key, "user": d.participant, "at": d.at, "action": d.action}
+        for d in c.decisions.filter(action__in=("manual", "unlock"), at__lte=end)
+    ]
+    result = replay(
+        changes, policies, c.start, end, facts, aliases, confirmations=approvals, private=private
+    )
     result["revisions"] = len(changes)
     return result
 
@@ -236,10 +246,15 @@ def materialize(c, result, until):
     for r in result["reservations"]:
         if r["state"] == "expired":
             notify(c, "expired", r["article"], [r["rid"], r["article"]])
-        if r["state"] == "pending":
+        if r["state"] == "pending" or r.get("review_required"):
             put(
                 "issue",
-                dict(r, issue=r.get("reason", "unchecked")),
+                dict(
+                    r,
+                    issue=r.get(
+                        "reason", "attribution_review" if r.get("review_required") else "unchecked"
+                    ),
+                ),
                 r["created"],
                 "pending",
                 [r["page"], r["rid"], r["user"], r["article"]],
@@ -266,7 +281,9 @@ def materialize(c, result, until):
         + int(c.clipped)
         + result["duplicates"]
     )
-    count += result["history_flags"]
+    count += result["history_flags"] + sum(
+        bool(r.get("review_required")) for r in result["reservations"]
+    )
     if not approved.filter(kind__in=["new", "development", "custom"]).exists():
         count += 1
     if c.sources.filter(kind="rules", issue__gt="").exists():
@@ -355,6 +372,10 @@ def run(c, w=None, fact_budget=0, refresh=False):
                 if ch["basis"] == "nonbot"
                 for r in ch["delta"]["put"]
             }
+            requirements = criteria.needs(
+                changes, [criteria.draft(c), *c.policys.values_list("config", flat=True)], until
+            )
+            titles.update(requirements)
             cache = {a.title: a for a in c.articles.all()}
             order = sorted(
                 titles, key=lambda t: (t in cache, cache[t].checked if t in cache else c.start, t)
@@ -364,8 +385,13 @@ def run(c, w=None, fact_budget=0, refresh=False):
                     lease=now() + timedelta(minutes=30)
                 ):
                     raise Busy()
-                facts = sizes(w, t, c.start, until)
-                if t in exclude_bots:
+                if t in requirements:
+                    facts = history.read(
+                        w, t, requirements[t], until, cache[t].facts if t in cache else None
+                    )
+                else:
+                    facts = sizes(w, t, c.start, until)
+                if t in exclude_bots and t not in requirements:
                     bot_flags.lookup(
                         w, facts, c.start, until, cache[t].facts if t in cache else None
                     )
@@ -376,10 +402,12 @@ def run(c, w=None, fact_budget=0, refresh=False):
                         "title": t,
                         "pageid": facts.get("pageid"),
                         "facts": facts,
-                        "checked": until,
+                        "checked": min(until - timedelta(seconds=1), c.start)
+                        if facts.get("building")
+                        else until,
                     },
                 )
-        result = evaluate(c, until)
+        result = evaluate(c, until, [] if c.status == "draft" and criteria.draft(c) else None)
         with transaction.atomic():
             locked = Contest.objects.select_for_update().get(pk=c.pk)
             if locked.token != token or locked.config_version != c.config_version:

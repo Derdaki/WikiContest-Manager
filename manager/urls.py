@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from contests import access, appeals, insights, quick
+from contests import access, appeals, builder, insights, quick
 from contests import views as v
 
 urlpatterns = [
@@ -24,6 +24,7 @@ urlpatterns = [
     path("c/<int:pk>/", RedirectView.as_view(url="overview/")),
     path("c/<int:pk>/control/", v.control),
     path("c/<int:pk>/rules/", v.policy),
+    path("c/<int:pk>/builder/", builder.builder, name="builder"),
     path("c/<int:pk>/review/", v.review),
     path("c/<int:pk>/parser/<int:sid>/", v.parser),
     path("c/<int:pk>/<str:section>/", v.desk, name="desk"),

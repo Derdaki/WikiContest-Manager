@@ -31,6 +31,7 @@ class Command(BaseCommand):
             "/contests/",
             "/analyze/",
             "/c/1/progress/",
+            "/c/1/builder/",
             "/c/1/configuration/",
             "/api/v1/1/people/",
             "/export/1/reservation.csv",

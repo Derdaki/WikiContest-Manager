@@ -48,7 +48,7 @@ new|مقالات جديدة|New articles|Nouveaux articles
 development|مهام التطوير|Development tasks|Améliorations
 registration|التسجيل|Registration|Inscription
 submission|المساهمات|Submissions|Contributions
-scoring|التنقيط|Scoring|Notation
+scoring|مقترح احتساب النقاط|Scoring proposal|Proposition de points
 results|النتائج|Results|Résultats
 support|توثيق|Documentation|Documentation
 ignored|تجاهل|Ignore|Ignorer
@@ -101,7 +101,7 @@ historical_cases|فترات التجاوز المحتملة في السجل|Hist
 range_hint|يعكس النطاق الحجوزات غير المؤكدة. الأعداد تخص لقطة التحليل فقط. راجع الأدلة قبل الحجز.|Ranges reflect uncertain reservations. Counts apply at the analysis cutoff. Review the evidence before reserving.|Les intervalles reflètent les incertitudes à la date d’analyse. Vérifiez les preuves avant de réserver.
 uncertain_end|انتهت الأدلة الكافية في هذا الوقت. لا يعني ذلك انتهاء التجاوز.|Evidence became uncertain here. The end of the excess is unverified.|Les preuves deviennent incertaines. La fin du dépassement reste à vérifier.
 eligible_bytes|الحجم المحتسب|Eligible size|Taille admissible
-net_bytes|صافي تعديلات المنشئ|Creator net change|Variation nette du créateur
+net_bytes|صافي تغيّر الحجم بتعديلات المشارك|Participant net byte changes|Variation nette du participant
 bytes_hint|يعرض صافي التغيّر في الحجم بتعديلات المنشئ. لا يثبت مقدار النص المتبقي ولا يمنح نقاطًا.|Net change sums the creator’s signed byte differences. It cannot establish retained authorship or award points.|La variation nette cumule les écarts des modifications du créateur. Elle ne prouve pas le texte conservé et n’attribue aucun point.
 old_snapshot|تعرض السجلات الأصلية لقطة سابقة. راجع الحساب المحدّث في ملف المشارك.|Original records use a previous snapshot. See the updated calculation in the participant profile.|Les données d’origine sont historiques. Consultez le calcul actualisé dans le profil.
 open_slots|تجاهل الخانات الشاغرة وعلامات الاستفهام|Skip vacant and question-mark slots|Ignorer les places libres et les points d’interrogation
@@ -268,6 +268,72 @@ official|اعتماد القاعدة رسميًا|Approve official rule|Approuve
 technical|التفاصيل التقنية|Technical details|Détails techniques
 all_dates|فترة التحليل|Analysis period|Période d’analyse
 no_policy|لم تُعتمد قاعدة. يمكنك فحص سيناريو خاص دون إرسال تنبيهات.|No approved policy. Explore a private scenario without sending warnings.|Aucune règle approuvée. Essayez une simulation privée.
+builder|قواعد الإنجاز|Completion rules|Règles d’achèvement
+scope|نطاق القاعدة|Rule scope|Portée
+contest|المسابقة كلها|Contest default|Concours entier
+type|نوع المهمة|Task type|Type de tâche
+category|فئة المهمة|Task category|Catégorie
+limit|الحد المتزامن لهذا النطاق|Concurrent limit for this scope|Maximum simultané pour ce périmètre
+logic|شروط الإنجاز|Combine conditions|Combiner les conditions
+any|أي شرط|Any condition|Une condition
+method|طريقة القياس|Measurement|Mesure
+threshold|القيمة المطلوبة|Required threshold|Seuil requis
+total_bytes|الحجم الكلي بالبايت|Total article bytes|Taille totale en octets
+added_bytes|الزيادة في حجم المقالة بالبايت|Article growth in bytes|Augmentation en octets
+percent_growth|نسبة نمو الحجم ٪|Size growth %|Croissance en %
+words|عدد الكلمات|Word count|Nombre de mots
+added_words|الزيادة في عدد الكلمات|Additional words|Mots supplémentaires
+references|مراجع إضافية ذات رابط أو معرّف رقمي|Added references with a URL or DOI|Références ajoutées avec URL ou DOI
+marker|علامة إنجاز في صفحة الحجز|Completion marker on the list|Marqueur sur la liste
+manual|تأكيد يدوي مستقل|Independent manual confirmation|Confirmation manuelle indépendante
+unlock|تحرير المكان بعد الإنجاز|Release completed slot|Libérer après achèvement
+held|اكتمل وبانتظار تحرير المكان|Complete, slot held|Terminé, place retenue
+auto|تحرير المكان تلقائيًا عند الإنجاز|Release slot automatically on completion|Libérer automatiquement à l’achèvement
+hours|المهلة بالساعات|Deadline in hours|Délai en heures
+expire_release|تحرير المكان عند انقضاء المهلة|Release on expiry|Libérer à expiration
+builder_help|تُطبّق القاعدة الأكثر تحديدًا بكاملها. الأولوية للمقالة ثم القسم ثم نوع المهمة ثم المسابقة. تظل الحدود المتزامنة لكل نطاق سارية معًا.|The most specific complete rule wins. Article takes priority over section, task type and contest. Concurrent limits still apply together.|La règle entière la plus précise prime. Article, puis section, type et concours. Toutes les limites restent applicables.
+example_plan|مثال للتطوير. من أصل ٢٠٠٠٠ بايت يحقق نمو ٥٠٪ الهدف عند ٣٠٠٠٠ بايت. لا يُضاف عمل الآخرين إلى صافي تغيّر المشارك.|For example, 50% growth from 20,000 bytes means 30,000 bytes. Other editors’ work is excluded from participant net changes.|Exemple de développement. Une croissance de 50 % sur 20 000 octets exige 30 000 octets. Le solde du participant exclut les autres comptes.
+builder_error|راجع النطاق والحدود والشروط ومصدر القاعدة. يجب اختيار شرط واحد على الأقل دون تكرار.|Check the scope, thresholds, conditions and evidence. Choose at least one distinct condition.|Vérifiez le périmètre, les seuils et les justificatifs. Sélectionnez au moins une condition sans doublon.
+changed_config|تغيرت الإعدادات. راجع النسخة الحالية.|Settings changed. Review the current version.|Les paramètres ont changé. Vérifiez la version actuelle.
+draft_saved|حُفظت القاعدة الخاصة. حدّث التحليل لجمع القياسات الجديدة. لم تُفعّل المتابعة.|Private configuration saved. Refresh analysis to collect new measurements. Monitoring stays off.|Configuration privée enregistrée. Actualisez l’analyse pour les nouvelles mesures. Le suivi reste inactif.
+add_rule|حفظ قاعدة خاصة|Save private rule|Enregistrer la règle privée
+new_scope|إضافة قاعدة أو استبدالها|Add or replace a rule|Ajouter ou remplacer une règle
+cap_hint|اترك الحد فارغًا للاحتفاظ به، أو أدخل صفرًا لإلغائه. حفظ قاعدة للنطاق نفسه يستبدل شروطه. المهلة الفارغة تعني عدم وجود مهلة لهذه القاعدة.|Leave the cap blank to keep it, or use zero to remove it. Saving the same scope replaces its conditions. A blank deadline means no expiry for this rule.|Une limite vide conserve la valeur, zéro la supprime. Une règle du même périmètre remplace ses conditions. Un délai vide désactive l’expiration.
+more_terms|شروط إضافية|Additional conditions|Conditions supplémentaires
+pools|حد مشترك لأقسام محددة|Shared limits for selected sections|Limites communes à plusieurs sections
+pool_name|اسم المجموعة|Group name|Nom du groupe
+pool_hint|اختر قسمين على الأقل. يحسب الحجز مرة واحدة داخل المجموعة.|Select at least two sections. A reservation counts once in a group.|Choisissez au moins deux sections. Chaque réservation compte une fois par groupe.
+remove|إزالة|Remove|Retirer
+fixed_new|نقاط المقالة الجديدة المقبولة|Accepted new article points|Points par création acceptée
+fixed_development|نقاط التطوير المقبول|Accepted development points|Points par développement accepté
+fixed_custom|نقاط المهمة الخاصة المقبولة|Accepted custom task points|Points par tâche acceptée
+range_start|بداية نطاق البايتات|Lower byte boundary|Borne inférieure en octets
+range_end|نهاية نطاق البايتات|Upper byte boundary|Borne supérieure en octets
+step_bytes|بايتات لكل شريحة|Bytes per step|Octets par tranche
+step_points|نقاط لكل شريحة كاملة|Points per full step|Points par tranche complète
+max_points|سقف النقاط لكل مقالة|Point cap per article|Plafond par article
+quality_max|أقصى نقاط الجودة اليدوية|Maximum manual quality points|Maximum pour la qualité humaine
+quality_points|تقييم الجودة البشري|Human quality assessment|Évaluation humaine
+scoring_help|تضاف النقاط الثابتة إلى نقاط الشرائح الكاملة وتقييم الجودة. يعتمد النطاق على صافي بايتات المشارك عند الإنجاز. يتطلب احتساب النقاط قبولًا بشريًا. الصفر يعطّل الحقل.|Fixed points, full steps of participant net bytes at completion and human quality points are added before applying the cap. Acceptance requires human review. Zero disables a field.|Somme du forfait, des tranches du solde personnel à l’achèvement et de la qualité, puis plafonnement. Acceptation humaine obligatoire. Zéro désactive un champ.
+adopt|تأكيد القواعد المعروضة وحفظ إصدار|Confirm displayed rules and save version|Confirmer les règles et enregistrer une version
+builder_locked|يُتاح التحرير في مسودة غير محمية بعد توقف التحليل.|Edit only in an unprotected draft while analysis is idle.|Modifiez un brouillon non protégé hors analyse.
+no_baseline|تعذر إثبات النسخة السابقة للحجز|Pre-reservation revision unavailable|Révision antérieure indisponible
+history_gap|سجل ناقص أو نقل أو تحويلة تحتاج مراجعة|History, move or redirect needs review|Historique, déplacement ou redirection à vérifier
+ambiguous_time|الحجز والتعديل في الثانية نفسها|Reservation and edit in the same second|Réservation et modification simultanées
+attribution_review|تحتاج نسبة التعديلات أو الاسترجاعات إلى مراجعة|Attribution or reversions need review|Attribution ou révocations à vérifier
+unmeasured|تعذّر قياس الشرط بأمان|Insufficient evidence for this measurement|Preuves insuffisantes pour cette mesure
+baseline|النسخة السابقة للحجز|Pre-reservation revision|Révision avant réservation
+observed|الحجم المرصود|Observed size|Taille observée
+other_bytes|تغيّر الحجم بمساهمات الآخرين|Other editors’ byte changes|Variation des autres comptes
+bot_bytes|تغيّر الحجم بتعديلات البوتات|Bot byte changes|Variation des robots
+unattributed_bytes|تعديلات غير محسومة|Unattributed byte changes|Variation non attribuée
+left_to_go|المتبقي|Remaining|Reste
+measurement_hint|الزيادة الكلية تشمل جميع المحررين. صافي التغيّر لا يثبت بقاء النص. تُحتسب المراجع الصريحة ذات الروابط فقط، ويُقدّر عدد الكلمات من النص القابل للاستخراج.|Page growth includes all editors. Signed deltas cannot prove retained text. References require explicit linked citations. Word counts estimate extractable prose.|La croissance inclut tous les comptes. Le solde ne prouve pas le texte conservé. Seules les citations explicites avec lien comptent. Les mots sont estimés sur le texte extractible.
+exclude_bots|استبعاد تعديلات البوتات|Exclude bot edits|Exclure les robots
+score_step|صيغة مقترحة للنقاط|Proposed points formula|Formule proposée
+uncertain_period|فترة بأدلة غير كافية|Period with insufficient evidence|Période sans preuve suffisante
+manual_saved|سُجّل القرار. يظهر أثره في التحليل التالي.|Decision recorded. The next analysis will apply it.|Décision enregistrée. Elle sera appliquée à la prochaine analyse.
+progress_rule|التقدم والأدلة|Progress and evidence|Progression et preuves
 print|طباعة|Print|Imprimer"""
 CAT = {
     lang: {r[0]: r[i + 1] for r in (line.split("|") for line in STRINGS.splitlines())}

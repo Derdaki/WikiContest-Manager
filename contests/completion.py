@@ -170,7 +170,7 @@ def resolve(r, at, f, ledger):
 def available(counts, config):
     """Bound slots without converting unresolved assignments into available capacity."""
     slots = []
-    for scope in ("global", "new", "development"):
+    for scope in ("global", "new", "development", "custom"):
         cap = config.get(scope, 0)
         if not cap:
             continue
